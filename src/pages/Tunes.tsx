@@ -10,6 +10,7 @@ import { TUNE_TYPES, type LibraryTune, type Review, type Stage, type Tune } from
 import { useNav } from "../nav";
 import { AbcPlayer } from "../components/AbcPlayer";
 import { Ring, Sheet } from "../components/ui";
+import { copy } from "../copy";
 import { BookIcon, CheckIcon, ChevronIcon, CloseIcon, PlayIcon, PlusIcon, SearchIcon, StopIcon } from "../components/Icons";
 
 export function Tunes() {
@@ -19,18 +20,18 @@ export function Tunes() {
   return (
     <>
       <header className="mast" style={{ margin: "0 calc(-1 * var(--space-md))" }}>
-        <span className="mast-title">Tunes</span>
-        <button className="icon-btn" aria-label="Add your own tune" onClick={() => nav.editTune(null)}>
+        <span className="mast-title">{copy.tunes.title}</span>
+        <button className="icon-btn" aria-label={copy.tunes.add} onClick={() => nav.editTune(null)}>
           <PlusIcon />
         </button>
       </header>
       <div className="pt-md">
-        <div className="seg" role="tablist" aria-label="Which tunes">
+        <div className="seg" role="tablist" aria-label={copy.tunes.views}>
           <button role="tab" aria-selected={nav.tunesView === "mine"} onClick={() => nav.setTunesView("mine")}>
-            Mine{count ? ` · ${count}` : ""}
+            {copy.tunes.mine(count)}
           </button>
           <button role="tab" aria-selected={nav.tunesView === "find"} onClick={() => nav.setTunesView("find")}>
-            Find
+            {copy.tunes.find}
           </button>
         </div>
       </div>
@@ -42,7 +43,7 @@ export function Tunes() {
 // ---------------------------------------------------------------- Mine
 
 type Sort = "due" | "title" | "behind";
-const SORT_LABEL: Record<Sort, string> = { due: "Next due", title: "A–Z", behind: "Furthest from target" };
+const SORT_LABEL: Record<Sort, string> = copy.tunes.sort;
 
 function Mine() {
   const nav = useNav();
@@ -68,22 +69,19 @@ function Mine() {
     );
 
   if (tunesQ.isLoading) return <RowsSkeleton />;
-  if (tunesQ.isError) return <div className="banner error mt-lg">Couldn’t load your tunes. Check your connection and try again.</div>;
+  if (tunesQ.isError) return <div className="banner error mt-lg">{copy.common.loadTunesFailed}</div>;
 
   if (tunes.length === 0) {
     return (
       <div className="stack center gap-sm" style={{ paddingTop: 80, alignItems: "center" }}>
         <div className="asterism" aria-hidden="true">* * *</div>
-        <h2 className="h2 mt-sm">No tunes yet</h2>
-        <p className="small" style={{ maxWidth: 280 }}>
-          Your tunes are the ones you’re keeping in your fingers. Start with a few you already know.
-        </p>
+        <h2 className="h2 mt-sm">{copy.tunes.noTunes}</h2>
         <div className="stack gap-sm mt-md" style={{ width: "100%" }}>
           <button className="btn btn-primary btn-block" onClick={() => nav.setTunesView("find")}>
-            Browse the Library
+            {copy.common.browseLibrary}
           </button>
           <button className="btn btn-secondary btn-block" onClick={() => nav.editTune(null)}>
-            Add my own tune
+            {copy.common.addOwnTune}
           </button>
         </div>
       </div>
@@ -94,29 +92,26 @@ function Mine() {
 
   return (
     <div className="pb-md">
-      <SearchBox value={search} onChange={setSearch} placeholder="Search your tunes" />
+      <SearchBox value={search} onChange={setSearch} placeholder={copy.tunes.searchMine} />
 
       {q && learning.length === 0 && rotation.length === 0 ? (
         <div className="stack center gap-xs" style={{ paddingTop: 48, alignItems: "center" }}>
-          <h2 className="h2">No “{search.trim()}” here yet</h2>
-          <p className="small" style={{ maxWidth: 280 }}>
-            None of your {tunes.length} tunes match. It might be in the Library.
-          </p>
+          <h2 className="h2">{copy.tunes.noMatchMine(search.trim())}</h2>
           <div className="stack gap-sm mt-md" style={{ width: "100%" }}>
             <button className="btn btn-primary btn-block" onClick={() => nav.setTunesView("find")}>
-              Search the Library
+              {copy.tunes.searchLibrary}
             </button>
             <button className="btn btn-secondary btn-block" onClick={() => nav.editTune(null, search.trim())}>
-              Add “{search.trim()}” as my own tune
+              {copy.tunes.addAsOwn(search.trim())}
             </button>
           </div>
         </div>
       ) : (
         <>
           {learning.length > 0 && (
-            <section aria-label="Learning">
+            <section aria-label={copy.common.learning}>
               <div className="sect">
-                <span className="eyebrow accent">Learning</span>
+                <span className="eyebrow accent">{copy.common.learning}</span>
                 <span className="small num">{learning.length}</span>
               </div>
               {learning.map((t) => {
@@ -129,7 +124,7 @@ function Mine() {
                         {t.title}
                       </span>
                       <span className="row-sub" style={{ display: "block" }}>
-                        {t.type} · {total ? `${t.learntBars.length} of ${total} bars learnt` : "just started"}
+                        {t.type} · {total ? copy.common.barsLearnt(t.learntBars.length, total) : copy.tunes.justStarted}
                       </span>
                     </span>
                     <span style={{ color: "var(--color-muted)" }}>
@@ -141,11 +136,11 @@ function Mine() {
             </section>
           )}
 
-          <section aria-label="In rotation">
+          <section aria-label={copy.tunes.rotation}>
             <div className="sect">
-              <span className="eyebrow">In rotation · {rotation.length}</span>
+              <span className="eyebrow">{copy.tunes.inRotation(rotation.length)}</span>
               <label className="small hrow gap-2xs">
-                <span className="visually-hidden">Sort by</span>
+                <span className="visually-hidden">{copy.tunes.sortBy}</span>
                 <select
                   className="btn-quiet"
                   style={{ border: 0, background: "none", font: "inherit", minHeight: 24, color: "var(--color-muted)" }}
@@ -168,7 +163,11 @@ function Mine() {
                   </span>
                   <span className="row-sub" style={{ display: "block" }}>
                     {t.type} ·{" "}
-                    {dueLabel(t.due) === "today" ? <span className="due-now">due today</span> : `due ${dueLabel(t.due)}`}
+                    {dueLabel(t.due) === copy.common.due.today ? (
+                      <span className="due-now">{copy.common.due.label(copy.common.due.today)}</span>
+                    ) : (
+                      copy.common.due.label(dueLabel(t.due))
+                    )}
                   </span>
                 </span>
                 <Sparkline reviews={reviews} tune={t} />
@@ -246,16 +245,15 @@ function Find() {
   if (libraryQ.isError) {
     return (
       <div className="stack center gap-xs" style={{ paddingTop: 72, alignItems: "center" }}>
-        <h2 className="h2">Couldn’t load the Library</h2>
-        <p className="small">Check your connection and try again. Your tunes are safe.</p>
+        <h2 className="h2">{copy.tunes.libraryFailed}</h2>
         <button className="btn btn-primary mt-md" style={{ minWidth: 160 }} onClick={() => void libraryQ.refetch()}>
-          Try again
+          {copy.common.tryAgain}
         </button>
       </div>
     );
   }
   if (libraryQ.isLoading) return <RowsSkeleton />;
-  if (library.length === 0) return <p className="center-note">No tunes in the Library yet.</p>;
+  if (library.length === 0) return <p className="center-note">{copy.tunes.libraryEmpty}</p>;
 
   const hiding = hideMine && mine.size > 0;
   const filtersOn = !!(type || key || search.trim() || hiding);
@@ -270,33 +268,31 @@ function Find() {
           setStarter(false);
           reset();
         }}
-        placeholder={`Search ${library.length} tunes from The Session`}
+        placeholder={copy.tunes.searchFind(library.length)}
       />
 
       {(tunesQ.data?.length ?? 0) < 10 && !filtersOn && !starter && starters.length === 5 && (
         <div className="set-card mt-md" style={{ padding: "14px 16px", gap: 8, background: "var(--color-paper-2)", borderWidth: 1, borderColor: "var(--color-rule-2)" }}>
-          <span className="eyebrow accent">Starter set</span>
-          <div style={{ fontWeight: 600 }}>Five tunes you’ll hear at any session</div>
-          <div className="small">2 reels, 2 jigs and a polka, in D or G where there’s one.</div>
+          <span className="eyebrow accent">{copy.tunes.starterSet}</span>
           <button className="btn btn-secondary btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => setStarter(true)}>
-            See the five
+            {copy.tunes.seeStarters}
           </button>
         </div>
       )}
 
       {starter ? (
         <div className="hrow between mt-md">
-          <span className="eyebrow accent">Starter set</span>
+          <span className="eyebrow accent">{copy.tunes.starterSet}</span>
           <button className="chip" onClick={() => setStarter(false)}>
             <CloseIcon size={14} />
-            Back to all
+            {copy.tunes.backToAll}
           </button>
         </div>
       ) : (
         <>
-          <div className="chips mt-md" role="group" aria-label="Tune type">
+          <div className="chips mt-md" role="group" aria-label={copy.tunes.tuneType}>
             <button className="chip" aria-pressed={!type} onClick={() => { setType(""); setKey(""); reset(); }}>
-              All
+              {copy.tunes.all}
             </button>
             {typesInLibrary.map((t) => (
               <button key={t} className="chip" aria-pressed={type === t} onClick={() => { setType(type === t ? "" : t); setKey(""); reset(); }}>
@@ -306,16 +302,16 @@ function Find() {
           </div>
           <div className="hrow between mt-xs">
             <span className="small num">
-              {filtersOn ? `${list.length} of ${library.length}` : `${library.length} tunes · most popular first`}
+              {filtersOn ? copy.tunes.count(list.length, library.length) : copy.tunes.total(library.length)}
             </span>
             <div className="hrow gap-2xs">
             {mine.size > 0 && (
               <button className="chip" aria-pressed={hideMine} onClick={() => { setHideMine(!hideMine); reset(); }}>
-                Hide mine
+                {copy.tunes.hideMine}
               </button>
             )}
             <label className="hrow">
-              <span className="visually-hidden">Key</span>
+              <span className="visually-hidden">{copy.tunes.key}</span>
               <select
                 className={`chip${key ? " on" : ""}`}
                 value={key}
@@ -324,7 +320,7 @@ function Find() {
                   reset();
                 }}
               >
-                <option value="">Any key</option>
+                <option value="">{copy.tunes.anyKey}</option>
                 {keys.map((k) => (
                   <option key={k} value={k}>
                     {formatKey(k)} ({library.filter((t) => t.key === k && (!type || t.type === type)).length})
@@ -339,18 +335,15 @@ function Find() {
 
       {list.length === 0 ? (
         <div className="stack center gap-xs" style={{ paddingTop: 48, alignItems: "center" }}>
-          <h2 className="h2">No tunes match</h2>
-          <p className="small" style={{ maxWidth: 290 }}>
-            The Library holds the 200 most popular tunes on The Session.
-          </p>
+          <h2 className="h2">{copy.tunes.noMatch}</h2>
           <div className="stack gap-sm mt-md" style={{ width: "100%" }}>
             {(type || key || hiding) && (
               <button className="btn btn-primary btn-block" onClick={() => { setType(""); setKey(""); setHideMine(false); }}>
-                Clear the filters
+                {copy.tunes.clearFilters}
               </button>
             )}
             <button className="btn btn-secondary btn-block" onClick={() => nav.editTune(null, search.trim())}>
-              Add it as my own tune
+              {copy.tunes.addItAsOwn}
             </button>
           </div>
         </div>
@@ -367,23 +360,23 @@ function Find() {
                     <div className="row-title">{t.name}</div>
                     <div className="row-sub">
                       {t.type} · {formatKey(t.key)}
-                      {own?.stage === "learning" && <span className="due-now"> · learning</span>}
+                      {own?.stage === "learning" && <span className="due-now">{copy.tunes.learningTag}</span>}
                     </div>
                   </div>
                   <button
                     className={`icon-btn${open ? " on" : ""}`}
-                    aria-label={open ? `Close ${t.name}` : `Listen to ${t.name}`}
+                    aria-label={open ? copy.tunes.close(t.name) : copy.tunes.listen(t.name)}
                     aria-expanded={open}
                     onClick={() => setPreviewId(open ? null : t.id)}
                   >
                     {open ? <StopIcon size={16} /> : <PlayIcon size={16} />}
                   </button>
                   {own ? (
-                    <span className="in-rep" role="img" aria-label={own.stage === "learning" ? "On your learning shelf" : "In your tunes"}>
+                    <span className="in-rep" role="img" aria-label={own.stage === "learning" ? copy.tunes.onShelf : copy.tunes.inYourTunes}>
                       {own.stage === "learning" ? <BookIcon size={18} /> : <CheckIcon size={18} />}
                     </span>
                   ) : (
-                    <button className="icon-btn solid" aria-label={`Add ${t.name}`} onClick={() => setAdding(t)}>
+                    <button className="icon-btn solid" aria-label={copy.tunes.addName(t.name)} onClick={() => setAdding(t)}>
                       <PlusIcon />
                     </button>
                   )}
@@ -396,7 +389,7 @@ function Find() {
                     {!own && (
                       <button className="btn btn-primary btn-block" onClick={() => setAdding(t)}>
                         <PlusIcon size={16} />
-                        Add to my tunes
+                        {copy.tunes.addToMine}
                       </button>
                     )}
                   </div>
@@ -406,7 +399,7 @@ function Find() {
           })}
           {list.length > shown && (
             <button className="btn btn-secondary btn-block mt-md" onClick={() => setShown(shown + PAGE_SIZE)}>
-              Show {Math.min(PAGE_SIZE, list.length - shown)} more
+              {copy.tunes.showMore(Math.min(PAGE_SIZE, list.length - shown))}
             </button>
           )}
         </div>
@@ -432,26 +425,25 @@ function AddSheet({ tune, onClose }: { tune: LibraryTune; onClose: () => void })
       },
       onError: (e) => {
         const code = (e as { code?: string } | null)?.code;
-        setError(code === "23505" ? `You already have a ${tune.type.toLowerCase()} called “${tune.name}”.` : "Couldn’t add the tune. Try again.");
+        setError(code === "23505" ? copy.common.duplicate(tune.type, tune.name) : copy.tunes.addFailed);
       },
     });
   }
 
   return (
-    <Sheet label={`Add ${tune.name}`} onClose={onClose}>
+    <Sheet label={copy.tunes.addName(tune.name)} onClose={onClose}>
       <span className="eyebrow">
         {tune.type} · {formatKey(tune.key)}
       </span>
       <div className="h2 mt-xs">{tune.name}</div>
-      <p className="small mt-xs">How well do you know it?</p>
+      <p className="small mt-xs">{copy.tunes.howWell}</p>
       <div className="stack gap-sm mt-md">
         <button className="gopt neutral" disabled={add.isPending} onClick={() => choose("rotation")}>
           <span style={{ color: "var(--color-accent)", flex: "none" }}>
             <CheckIcon size={24} />
           </span>
           <span className="grow">
-            <b>I can play it</b>
-            <span className="gopt-line">Add it to my daily rotation. It joins today’s practice.</span>
+            <b>{copy.tunes.canPlay}</b>
           </span>
         </button>
         <button className="gopt chosen" disabled={add.isPending} onClick={() => choose("learning")}>
@@ -459,8 +451,7 @@ function AddSheet({ tune, onClose }: { tune: LibraryTune; onClose: () => void })
             <BookIcon />
           </span>
           <span className="grow">
-            <b>I want to learn it</b>
-            <span className="gopt-line">Put it on my learning shelf. Loop any bars of the score, slowed down.</span>
+            <b>{copy.tunes.wantToLearn}</b>
           </span>
         </button>
       </div>
@@ -470,7 +461,7 @@ function AddSheet({ tune, onClose }: { tune: LibraryTune; onClose: () => void })
         </div>
       )}
       <button className="btn btn-quiet btn-block mt-xs" onClick={onClose}>
-        Cancel
+        {copy.common.cancel}
       </button>
     </Sheet>
   );
@@ -484,7 +475,7 @@ function SearchBox({ value, onChange, placeholder }: { value: string; onChange: 
       <SearchIcon />
       <input className="input" type="search" placeholder={placeholder} aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
       {value && (
-        <button className="icon-btn ghost clear" aria-label="Clear search" onClick={() => onChange("")}>
+        <button className="icon-btn ghost clear" aria-label={copy.controls.clearSearch} onClick={() => onChange("")}>
           <CloseIcon size={16} />
         </button>
       )}
@@ -494,7 +485,7 @@ function SearchBox({ value, onChange, placeholder }: { value: string; onChange: 
 
 function RowsSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading" className="mt-md">
+    <div aria-busy="true" aria-label={copy.app.loading} className="mt-md">
       <div className="sk" style={{ height: 48, borderRadius: 7 }} />
       {Array.from({ length: 5 }, (_, i) => (
         <div key={i} className="row">

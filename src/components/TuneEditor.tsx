@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { TUNE_TYPES, type Tune, type TuneType } from "../lib/types";
-import { DEFAULT_BEATS, LEARN_TEMPOS, targetTempo } from "../lib/srs";
+import { DEFAULT_BEATS, LEARN_TEMPOS } from "../lib/srs";
 import { useAddTune, useDeleteTune, useTunes, useUpdateTune } from "../hooks/useTunes";
 import { useSaveRecording } from "../hooks/useRecording";
-import { useSettings } from "../hooks/useSettings";
 import type { Recording } from "../lib/recorder";
 import { isYouTubeUrl } from "../lib/youtube";
 import { useNav } from "../nav";
 import { Recorder } from "./Recorder";
 import { Sheet, Stepper, Switch } from "./ui";
 import { AlertIcon } from "./Icons";
+import { copy } from "../copy";
 
 interface Props {
   /** The tune to edit, or null to add one. */
@@ -22,7 +22,6 @@ interface Props {
 /** Add or edit a tune: a full-height sheet with Cancel and Save on top. */
 export function TuneEditor({ tuneId, initialTitle, onClose, onDeleted }: Props) {
   const tunesQ = useTunes();
-  const settingsQ = useSettings();
   const tune = tuneId ? (tunesQ.data ?? []).find((t) => t.id === tuneId) ?? null : null;
   if (tuneId && !tune) return null;
   return (
@@ -30,7 +29,6 @@ export function TuneEditor({ tuneId, initialTitle, onClose, onDeleted }: Props) 
       key={tune?.id ?? "new"}
       tune={tune}
       initialTitle={initialTitle}
-      targets={settingsQ.data?.targets ?? {}}
       onClose={onClose}
       onDeleted={onDeleted}
     />
@@ -40,13 +38,11 @@ export function TuneEditor({ tuneId, initialTitle, onClose, onDeleted }: Props) 
 function Form({
   tune,
   initialTitle,
-  targets,
   onClose,
   onDeleted,
 }: {
   tune: Tune | null;
   initialTitle?: string;
-  targets: Record<string, number>;
   onClose: () => void;
   onDeleted: () => void;
 }) {
@@ -71,9 +67,8 @@ function Form({
 
   const cleanTitle = title.trim();
   const cleanRef = referenceUrl.trim();
-  const titleError = tried && !cleanTitle ? "Give the tune a title." : null;
-  const urlError = cleanRef && !isYouTubeUrl(cleanRef) ? "That isn’t a YouTube link. Paste one from youtube.com or youtu.be, or leave it empty." : null;
-  const target = targetTempo(targets, type);
+  const titleError = tried && !cleanTitle ? copy.editor.titleMissing : null;
+  const urlError = cleanRef && !isYouTubeUrl(cleanRef) ? copy.editor.notYouTube : null;
   const busy = add.isPending || update.isPending || del.isPending || saveRecording.isPending || recording;
 
   function onTypeChange(next: TuneType) {
@@ -111,9 +106,9 @@ function Form({
           (t) => t.id !== tune?.id && t.title.toLowerCase() === cleanTitle.toLowerCase() && t.type === type,
         );
         setDuplicateId(existing?.id ?? null);
-        setSaveError(`You already have a ${type.toLowerCase()} called “${cleanTitle}”.`);
+        setSaveError(copy.common.duplicate(type, cleanTitle));
       } else {
-        setSaveError(`Couldn’t save. ${msg || "Check your connection and try again."}`);
+        setSaveError(copy.editor.saveFailed);
       }
     }
   }
@@ -126,16 +121,16 @@ function Form({
   }
 
   return (
-    <Sheet full label={tune ? "Edit tune" : "New tune"} onClose={() => !busy && onClose()}>
+    <Sheet full label={tune ? copy.editor.editTune : copy.editor.newTune} onClose={() => !busy && onClose()}>
       <div className="sheet-head">
         <button className="btn btn-quiet" onClick={onClose} disabled={busy}>
-          Cancel
+          {copy.common.cancel}
         </button>
         <span className="mast-title" style={{ fontSize: "1.0625rem" }}>
-          {tune ? "Edit tune" : "New tune"}
+          {tune ? copy.editor.editTune : copy.editor.newTune}
         </span>
         <button className="btn btn-text" onClick={onSave} disabled={busy || (!cleanTitle && !tried)}>
-          {add.isPending || update.isPending || saveRecording.isPending ? <span className="spinner" /> : "Save"}
+          {add.isPending || update.isPending || saveRecording.isPending ? <span className="spinner" /> : copy.common.save}
         </button>
       </div>
       <div className="sheet-body">
@@ -154,9 +149,8 @@ function Form({
                         nav.openTune(duplicateId);
                       }}
                     >
-                      Open it
-                    </button>{" "}
-                    or give this one a different name.
+                      {copy.editor.openIt}
+                    </button>
                   </>
                 ) : null}
               </span>
@@ -165,21 +159,19 @@ function Form({
 
           {tune?.libraryTuneId && (
             <div className="hrow gap-xs">
-              <span className="tag neutral">From the Library</span>
-              <span className="small">Sheet music and playback included</span>
+              <span className="tag neutral">{copy.editor.fromLibrary}</span>
             </div>
           )}
 
           <div className="field">
             <label className="label" htmlFor="te-title">
-              Title
+              {copy.editor.title}
             </label>
             <input
               id="te-title"
               className="input"
               type="text"
               autoComplete="off"
-              placeholder="e.g. The Maid Behind the Bar"
               value={title}
               aria-invalid={!!titleError || !!duplicateId}
               aria-describedby={titleError ? "te-title-err" : undefined}
@@ -195,36 +187,28 @@ function Form({
 
           <div className="field">
             <label className="label" htmlFor="te-type">
-              Type
+              {copy.editor.type}
             </label>
             <select id="te-type" className="input" value={type} onChange={(e) => onTypeChange(e.target.value as TuneType)}>
               {(TUNE_TYPES.includes(type) ? TUNE_TYPES : [type, ...TUNE_TYPES]).map((t) => (
                 <option key={t}>{t}</option>
               ))}
             </select>
-            <span className="hint">
-              {DEFAULT_BEATS[type] || 4} pulses a bar — set by the type.
-            </span>
           </div>
 
           <div className="field">
             <span className="label" id="te-tempo-label">
-              {tune ? "Tempo" : "Starting tempo"}
+              {tune ? copy.editor.tempo : copy.editor.startTempo}
             </span>
             <div className="hrow gap-sm">
-              <Stepper value={tempo} onChange={setTempo} min={30} max={300} step={2} label="Tempo" />
-              <span className="small">BPM</span>
+              <Stepper value={tempo} onChange={setTempo} min={30} max={300} step={2} label={copy.editor.tempo} />
+              <span className="small">{copy.common.bpm}</span>
             </div>
-            <span className="hint">
-              {tune
-                ? `Your ${type.toLowerCase()} target is ${target}.`
-                : `New ${type.toLowerCase()}s start at ${LEARN_TEMPOS[type] || 100}. It climbs toward your target of ${target}.`}
-            </span>
           </div>
 
           <div className="field">
             <label className="label" htmlFor="te-url">
-              Reference video <span className="opt">· optional</span>
+              {copy.editor.video} <span className="opt">{copy.editor.optional}</span>
             </label>
             <input
               id="te-url"
@@ -232,7 +216,7 @@ function Form({
               type="url"
               inputMode="url"
               autoComplete="off"
-              placeholder="Paste a YouTube link"
+              placeholder={copy.editor.videoPlaceholder}
               value={referenceUrl}
               aria-invalid={!!urlError}
               aria-describedby={urlError ? "te-url-err" : undefined}
@@ -248,16 +232,15 @@ function Form({
           {!tune && (
             <div className="hrow gap-md">
               <div className="grow">
-                <div style={{ fontWeight: 600 }}>I’m still learning it</div>
-                <div className="small">Keep it out of the daily review until you record a full take.</div>
+                <div style={{ fontWeight: 600 }}>{copy.editor.stillLearning}</div>
               </div>
-              <Switch checked={learning} onChange={setLearning} label="I’m still learning it" />
+              <Switch checked={learning} onChange={setLearning} label={copy.editor.stillLearning} />
             </div>
           )}
 
           <div className="field">
             <span className="label">
-              Your take <span className="opt">· optional</span>
+              {copy.common.yourTake} <span className="opt">{copy.editor.optional}</span>
             </span>
             {tune ? (
               <Recorder mode="saved" tune={tune} onRecordingChange={setRecording} />
@@ -268,25 +251,22 @@ function Form({
 
           {tune && (
             <button className="btn btn-danger btn-block mt-md" onClick={() => setConfirmDelete(true)} disabled={busy}>
-              Delete tune
+              {copy.editor.deleteTune}
             </button>
           )}
         </div>
       </div>
 
       {confirmDelete && tune && (
-        <Sheet label="Delete tune" role="alertdialog" onClose={() => setConfirmDelete(false)}>
-          <div className="h2">Delete {tune.title}?</div>
-          <p className="lede mt-xs">
-            This removes its practice history{tune.recordingPath ? " and your take" : ""}.
-            {tune.libraryTuneId ? " You can add it again from the Library, but it will start from scratch." : ""}
-          </p>
+        <Sheet label={copy.editor.deleteTune} role="alertdialog" onClose={() => setConfirmDelete(false)}>
+          <div className="h2">{copy.editor.confirmDelete(tune.title)}</div>
+          <p className="lede mt-xs">{copy.editor.deleteWarning(!!tune.recordingPath)}</p>
           <div className="stack gap-sm mt-lg">
             <button className="btn btn-secondary btn-block btn-lg" onClick={() => setConfirmDelete(false)}>
-              Keep it
+              {copy.common.keepIt}
             </button>
             <button className="btn btn-danger-fill btn-block" onClick={onDelete}>
-              Delete tune
+              {copy.editor.deleteTune}
             </button>
           </div>
         </Sheet>

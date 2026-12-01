@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { copy } from "../copy";
 import { loadYouTubeIframeApi, parseYouTube, type YTPlayer } from "../lib/youtube";
 
 /** Playback speeds worth offering for learning by ear (YouTube only allows a
@@ -51,7 +52,7 @@ export function ReferencePlayer({ url, onPlay }: Props) {
     };
   }, [parsed]);
 
-  if (!parsed) return <div className="abc-status">That link isn’t a YouTube video.</div>;
+  if (!parsed) return <div className="abc-status">{copy.video.notYouTube}</div>;
 
   function setSpeed(r: number) {
     setRate(r);
@@ -66,9 +67,9 @@ export function ReferencePlayer({ url, onPlay }: Props) {
       </div>
       <div className="hrow gap-sm">
         <span className="eyebrow" style={{ width: 48 }}>
-          Speed
+          {copy.video.speed}
         </span>
-        <div className="seg grow" role="group" aria-label="Playback speed">
+        <div className="seg grow" role="group" aria-label={copy.video.speedGroup}>
           {SPEEDS.map((s) => (
             <button key={s} aria-pressed={s === rate} onClick={() => setSpeed(s)}>
               {s}×
@@ -76,7 +77,6 @@ export function ReferencePlayer({ url, onPlay }: Props) {
           ))}
         </div>
       </div>
-      <p className="small">Slowing down keeps the pitch. The metronome stops while the video plays.</p>
     </div>
   );
 }

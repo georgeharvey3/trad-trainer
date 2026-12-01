@@ -38,8 +38,8 @@ export function AbcPlayer({ libraryTuneId, type, tempo, ...rest }: Props) {
   const target = targetTempo(settings.targets, type);
   const slow = tempo ?? LEARN_TEMPOS[type] ?? 80;
   const choices = [
-    { label: tempo ? `Your tempo · ${slow}` : `Slow · ${slow}`, bpm: Math.min(slow, target) },
-    { label: `Full speed · ${target}`, bpm: target },
+    { label: tempo ? copy.abcPlayer.yourTempo(slow) : copy.abcPlayer.slow(slow), bpm: Math.min(slow, target) },
+    { label: copy.abcPlayer.fullSpeed(target), bpm: target },
   ];
   return <Player tune={tune} choices={choices} {...rest} />;
 }
@@ -78,7 +78,7 @@ function Player({ tune, choices, beats, disabled = false, onPlay }: PlayerProps)
     <div className="stack gap-sm">
       <AbcScore
         abc={abc}
-        label={`Sheet music of ${tune.name}`}
+        label={copy.common.sheetMusicOf(tune.name)}
         onRendered={(v) => {
           visualRef.current = v;
           // A new tempo draws a new tune object: play on from the start at that tempo.
@@ -94,7 +94,7 @@ function Player({ tune, choices, beats, disabled = false, onPlay }: PlayerProps)
           {playing ? <StopIcon size={14} /> : <PlayIcon size={14} />}
           {playing ? copy.abcPlayer.stop : copy.abcPlayer.play}
         </button>
-        <div className="seg grow" role="group" aria-label="Playback tempo">
+        <div className="seg grow" role="group" aria-label={copy.abcPlayer.tempo}>
           {choices.map((c, i) => (
             <button key={c.label} aria-pressed={i === choice} onClick={() => setChoice(i)}>
               {c.label}

@@ -6,6 +6,7 @@
  * so a chosen run of bars can be cut out of the text and played on its own.
  * Pure: takes the shape of an abcjs tune object, not abcjs itself.
  */
+import { copy } from "../copy";
 
 export interface AbcElement {
   el_type: string;
@@ -92,7 +93,7 @@ export function addLearnt(learnt: number[], range: BarRange): number[] {
 
 /** Label for a range: `Bar 5` or `Bars 4–6`. */
 export function rangeLabel(r: BarRange): string {
-  return r.from === r.to ? `Bar ${r.from}` : `Bars ${r.from}–${r.to}`;
+  return r.from === r.to ? copy.learning.bar(r.from) : copy.learning.bars(r.from, r.to);
 }
 
 /**

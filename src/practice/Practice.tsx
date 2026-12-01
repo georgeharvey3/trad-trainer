@@ -30,7 +30,7 @@ import { AbcPlayer } from "../components/AbcPlayer";
 import { AbcScore } from "../components/AbcScore";
 import { ReferencePlayer } from "../components/ReferencePlayer";
 import { Recorder } from "../components/Recorder";
-import { CloseIcon, NotesIcon, PauseIcon, PlayIcon, SunIcon, VideoIcon } from "../components/Icons";
+import { CloseIcon, NotesIcon, PauseIcon, PlayIcon, VideoIcon } from "../components/Icons";
 
 type Phase = "next" | "countin" | "playing" | "grading" | "summary";
 type Tool = "notes" | "video" | "record" | null;
@@ -45,8 +45,8 @@ export function Practice({ opts, onClose }: { opts: PracticeOptions; onClose: ()
 
   if (!settings || tunesQ.isLoading) {
     return (
-      <div className="stand" role="dialog" aria-modal="true" aria-label="Practice">
-        <div className="center-note">Loading…</div>
+      <div className="stand" role="dialog" aria-modal="true" aria-label={copy.practice.practice}>
+        <div className="center-note">{copy.app.loading}</div>
       </div>
     );
   }
@@ -206,12 +206,12 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
   const top = (right: ReactNode) => (
     <div className="stand-top">
       <div className="side">
-        <button className="icon-btn ghost" aria-label="Leave practice" disabled={recording} onClick={onClose}>
+        <button className="icon-btn ghost" aria-label={copy.practice.leave} disabled={recording} onClick={onClose}>
           <CloseIcon />
         </button>
       </div>
       <span className="eyebrow ink num" aria-live="polite">
-        {phase === "summary" ? "Session" : single ? "One tune" : `Tune ${position} of ${total}`}
+        {phase === "summary" ? copy.practice.session : single ? copy.practice.oneTune : copy.practice.position(position, total)}
       </span>
       <div className="side end">{right}</div>
     </div>
@@ -220,7 +220,7 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
   // ---------------------------------------------------------------- summary
   if (phase === "summary" || !tune) {
     return (
-      <div className="stand" role="dialog" aria-modal="true" aria-label="Session done">
+      <div className="stand" role="dialog" aria-modal="true" aria-label={copy.practice.sessionDone}>
         {top(null)}
         <Summary session={session} tunes={tunes} single={!!single} onClose={onClose} onLearn={(id) => { onClose(); nav.openLearning(id); }} />
       </div>
@@ -234,7 +234,7 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
   // ---------------------------------------------------------------- between tunes
   if (phase === "next") {
     return (
-      <div className="stand" role="dialog" aria-modal="true" aria-label="Next tune">
+      <div className="stand" role="dialog" aria-modal="true" aria-label={copy.practice.nextTune}>
         {top(null)}
         {!single && pips}
         <div className="stand-body">
@@ -252,16 +252,16 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
               <div className="grow">
                 <div style={{ fontWeight: 600, color: "var(--color-ink)" }}>{lastTitle}</div>
                 <div className="small num" style={{ color: "inherit" }}>
-                  {last.tempoBefore === last.tempoAfter ? `held at ${last.tempoAfter} BPM` : `${last.tempoBefore} → ${last.tempoAfter} BPM`} · {backIn(last.due)}
+                  {last.tempoBefore === last.tempoAfter ? copy.practice.held(last.tempoAfter) : copy.practice.moved(last.tempoBefore, last.tempoAfter)} · {backIn(last.due)}
                 </div>
               </div>
               <button className="btn btn-quiet btn-sm" style={{ color: "inherit" }} onClick={undo}>
-                Undo
+                {copy.practice.undo}
               </button>
             </div>
           )}
           <div className="stack gap-xs" style={{ marginTop: "min(72px, 8vh)" }}>
-            <span className="eyebrow accent">Up next</span>
+            <span className="eyebrow accent">{copy.practice.upNext}</span>
             <h1 className="display" style={{ fontSize: "2.875rem" }}>
               {tune.title}
             </h1>
@@ -269,28 +269,23 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
               <span className="tag neutral">{tune.type}</span>
               {keyText && <span className="tag neutral">{keyText}</span>}
               <span className="mono" style={{ fontWeight: 600 }}>
-                {tune.tempo} BPM
+                {tune.tempo} {copy.common.bpm}
               </span>
             </div>
-            <p className="small mt-xs">
-              {[tune.libraryTuneId && "Sheet music ready", tune.referenceUrl && "Reference video", tune.recordingPath && "Your last take"]
-                .filter(Boolean)
-                .join(" · ") || "Just you and the click"}
-            </p>
           </div>
           <div className="stack gap-xs push pt-lg">
             <button className="done-btn" onClick={begin}>
               {settings.countIn ? (
                 <>
-                  Count me in <span className="hint-keys">{Array.from({ length: Math.min(4, countTotal) }, (_, i) => i + 1).join(" ")}</span>
+                  {copy.practice.countMeIn} <span className="hint-keys">{Array.from({ length: Math.min(4, countTotal) }, (_, i) => i + 1).join(" ")}</span>
                 </>
               ) : (
-                "Start"
+                copy.practice.start
               )}
             </button>
             {!single && (
               <button className="btn btn-quiet btn-block" onClick={skip}>
-                Skip for today
+                {copy.practice.skipToday}
               </button>
             )}
           </div>
@@ -304,21 +299,14 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
     const shown = Math.min(Math.max(counted, 1), countTotal);
     const beatInBar = ((shown - 1) % tune.beats) + 1;
     return (
-      <div className="stand" role="dialog" aria-modal="true" aria-label="Count-in">
-        {top(
-          settings.keepAwake ? (
-            <span className="hrow small gap-2xs">
-              <SunIcon />
-              Stays on
-            </span>
-          ) : null,
-        )}
+      <div className="stand" role="dialog" aria-modal="true" aria-label={copy.practice.countIn}>
+        {top(null)}
         <div className="stand-body center" style={{ alignItems: "center" }}>
           <div className="h2 mt-xl" style={{ fontSize: "1.625rem" }}>
             {tune.title}
           </div>
           <div className="small mt-xs">
-            {tune.type} · {tune.tempo} BPM
+            {tune.type} · {tune.tempo} {copy.common.bpm}
           </div>
           <div className="countin mt-lg" aria-live="assertive">
             {counted === 0 ? "·" : beatInBar}
@@ -328,9 +316,8 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
               <i key={i} className={counted > 0 && i < beatInBar ? "on" : i === 0 ? "first" : ""} />
             ))}
           </div>
-          <p className="small mt-sm">Get ready… the tune starts after the count.</p>
           <button className="btn btn-quiet push" onClick={() => setPhase("next")}>
-            Cancel
+            {copy.common.cancel}
           </button>
         </div>
       </div>
@@ -348,21 +335,21 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
   );
   const nudges = (
     <>
-      <button className="big-ctl" aria-label="Slower by 2 BPM" onClick={() => nudge(-2)} disabled={tune.tempo <= 30}>
+      <button className="big-ctl" aria-label={copy.practice.slower} onClick={() => nudge(-2)} disabled={tune.tempo <= 30}>
         −2
       </button>
-      <button className="big-ctl" aria-label="Faster by 2 BPM" onClick={() => nudge(2)} disabled={atTarget}>
+      <button className="big-ctl" aria-label={copy.practice.faster} onClick={() => nudge(2)} disabled={atTarget}>
         +2
       </button>
     </>
   );
 
   return (
-    <div className={`stand${tune.libraryTuneId ? " has-score" : ""}`} role="dialog" aria-modal="true" aria-label={`Playing ${tune.title}`}>
+    <div className={`stand${tune.libraryTuneId ? " has-score" : ""}`} role="dialog" aria-modal="true" aria-label={copy.practice.playing(tune.title)}>
       {top(
         !single ? (
           <button className="btn btn-quiet" onClick={skip} disabled={recording}>
-            Skip
+            {copy.practice.skip}
           </button>
         ) : null,
       )}
@@ -378,51 +365,50 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
         </h1>
         <div className="mt-lg">{beatbar}</div>
         <div className="hrow between mt-md" style={{ alignItems: "flex-end" }}>
-          <div className="bpm-xl" aria-label={`${tune.tempo} beats a minute`}>
+          <div className="bpm-xl" aria-label={copy.practice.bpmLabel(tune.tempo)}>
             {tune.tempo}
           </div>
           <div className="stack gap-2xs" style={{ alignItems: "flex-end", paddingBottom: 12 }}>
-            <span className="eyebrow">BPM</span>
-            <span className="small num">{atTarget ? "At target" : `Target ${target}`}</span>
+            <span className="eyebrow">{copy.common.bpm}</span>
+            <span className="small num">{atTarget ? copy.practice.atTarget : copy.practice.target(target)}</span>
           </div>
         </div>
         <div className={`bar mt-sm${atTarget ? " at-target" : ""}`}>
           <i style={{ width: `${Math.min(100, (tune.tempo / target) * 100)}%` }} />
         </div>
         <div className="ctl3 mt-md">
-          <button className="big-ctl" aria-label="Slower by 2 BPM" onClick={() => nudge(-2)} disabled={tune.tempo <= 30}>
+          <button className="big-ctl" aria-label={copy.practice.slower} onClick={() => nudge(-2)} disabled={tune.tempo <= 30}>
             −2
           </button>
           <button
             className="big-ctl"
-            aria-label={paused ? "Start the click" : "Pause the click"}
+            aria-label={paused ? copy.practice.startClick : copy.practice.pauseClick}
             disabled={recording}
             onClick={() => setPaused((p) => !p)}
           >
             {paused ? <PlayIcon size={22} /> : <PauseIcon size={22} />}
           </button>
-          <button className="big-ctl" aria-label="Faster by 2 BPM" onClick={() => nudge(2)} disabled={atTarget}>
+          <button className="big-ctl" aria-label={copy.practice.faster} onClick={() => nudge(2)} disabled={atTarget}>
             +2
           </button>
         </div>
         <div className="tools3 mt-sm">
-          <button className="btn btn-secondary btn-sm" onClick={() => setTool("notes")}>
+          <button className="btn btn-secondary btn-sm" disabled={!tune.libraryTuneId} onClick={() => setTool("notes")}>
             <NotesIcon />
-            Notes
+            {copy.practice.notes}
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => setTool("video")}>
+          <button className="btn btn-secondary btn-sm" disabled={!tune.referenceUrl} onClick={() => setTool("video")}>
             <VideoIcon />
-            Video
+            {copy.practice.video}
           </button>
           <button className="btn btn-secondary btn-sm" onClick={() => setTool("record")}>
             <span className="rec-dot" />
-            {recording ? "Recording" : "Record"}
+            {recording ? copy.practice.recording : copy.practice.record}
           </button>
         </div>
-        {tune.libraryTuneId && <p className="small center mt-sm">Turn the phone sideways for the full sheet music</p>}
         <div className="push pt-lg">
           <button className="done-btn" onClick={done} disabled={recording}>
-            Done
+            {copy.practice.done}
           </button>
         </div>
       </div>
@@ -435,12 +421,12 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
             </div>
             <div className="hrow gap-xs" style={{ alignItems: "baseline" }}>
               <span className="bpm-xl">{tune.tempo}</span>
-              <span className="eyebrow">BPM</span>
+              <span className="eyebrow">{copy.common.bpm}</span>
             </div>
             {beatbar}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{nudges}</div>
             <button className="done-btn push" onClick={done} disabled={recording}>
-              Done
+              {copy.practice.done}
             </button>
           </div>
           <div className="stand-score">
@@ -449,36 +435,28 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
         </div>
       )}
 
-      {tool === "notes" && (
-        <Sheet label="Sheet music" onClose={() => setTool(null)}>
-          <div className="h2 pb-md">Sheet music</div>
-          {tune.libraryTuneId ? (
-            <AbcPlayer
-              libraryTuneId={tune.libraryTuneId}
-              type={tune.type}
-              beats={tune.beats}
-              tempo={tune.tempo}
-              disabled={recording}
-              onPlay={() => metro.stop()}
-            />
-          ) : (
-            <p className="lede">Only tunes from the Library have sheet music.</p>
-          )}
+      {tool === "notes" && tune.libraryTuneId && (
+        <Sheet label={copy.common.sheetMusic} onClose={() => setTool(null)}>
+          <div className="h2 pb-md">{copy.common.sheetMusic}</div>
+          <AbcPlayer
+            libraryTuneId={tune.libraryTuneId}
+            type={tune.type}
+            beats={tune.beats}
+            tempo={tune.tempo}
+            disabled={recording}
+            onPlay={() => metro.stop()}
+          />
         </Sheet>
       )}
-      {tool === "video" && (
-        <Sheet label="Reference video" onClose={() => setTool(null)}>
-          <div className="h2 pb-md">Reference video</div>
-          {tune.referenceUrl ? (
-            <ReferencePlayer url={tune.referenceUrl} onPlay={() => setPaused(true)} />
-          ) : (
-            <p className="lede">No video yet. Add a YouTube link from the tune’s page after practice.</p>
-          )}
+      {tool === "video" && tune.referenceUrl && (
+        <Sheet label={copy.common.referenceVideo} onClose={() => setTool(null)}>
+          <div className="h2 pb-md">{copy.common.referenceVideo}</div>
+          <ReferencePlayer url={tune.referenceUrl} onPlay={() => setPaused(true)} />
         </Sheet>
       )}
       {tool === "record" && (
-        <Sheet label="Record a take" onClose={() => !recording && setTool(null)}>
-          <div className="h2 pb-md">Your take</div>
+        <Sheet label={copy.recorder.record} onClose={() => !recording && setTool(null)}>
+          <div className="h2 pb-md">{copy.common.yourTake}</div>
           <Recorder
             mode="saved"
             tune={tune}
@@ -488,13 +466,12 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
             }}
             onRecordingChange={setRecording}
           />
-          <p className="small mt-sm">The click stops while you record.</p>
         </Sheet>
       )}
 
       {phase === "grading" && (
-        <Sheet label={`How did ${tune.title} go?`} onClose={() => begin()}>
-          <h2 className="h2">How did {tune.title} go?</h2>
+        <Sheet label={copy.practice.howDidItGo(tune.title)} onClose={() => begin()}>
+          <h2 className="h2">{copy.practice.howDidItGo(tune.title)}</h2>
           <div className="stack gap-xs mt-md">
             {copy.grades.map(({ g, label, line }, i) => (
               <button key={g} className={`gopt g-${g}`} disabled={busy} onClick={() => void grade(g)}>
@@ -510,11 +487,11 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
           </div>
           <div className="hrow between mt-xs">
             <button className="btn btn-quiet" onClick={begin}>
-              Play it again
+              {copy.practice.playAgain}
             </button>
             {!single && (
               <button className="btn btn-quiet" onClick={skip}>
-                Skip for today
+                {copy.practice.skipToday}
               </button>
             )}
           </div>
@@ -536,7 +513,7 @@ function LandscapeScore({ id, tune }: { id: string; tune: Tune }) {
     [q.data, tune.tempo, tune.beats],
   );
   if (!abc) return <div className="abc-status">{q.isError ? copy.abcPlayer.loadFailed : copy.abcPlayer.loading}</div>;
-  return <AbcScore abc={abc} label={`Sheet music of ${tune.title}`} />;
+  return <AbcScore abc={abc} label={copy.common.sheetMusicOf(tune.title)} />;
 }
 
 function Summary({
@@ -554,7 +531,6 @@ function Summary({
 }) {
   const s = summarize(session.results);
   const best = s.best ? tunes.find((t) => t.id === s.best!.tuneId) : null;
-  const slipped = session.results.filter((r) => r.grade === "again");
   const learning = tunes.find((t) => t.stage === "learning");
   const order: Grade[] = ["again", "hard", "good", "easy"];
   const cols = order.filter((g) => s.byGrade[g] > 0);
@@ -565,13 +541,8 @@ function Summary({
         * * *
       </div>
       <h1 className="display center mt-sm" style={{ fontSize: "2.375rem" }}>
-        {s.count ? "Session done" : "Nothing to play"}
+        {s.count ? copy.practice.sessionDone : copy.practice.nothingToPlay}
       </h1>
-      <p className="lede center mt-xs">
-        {s.count
-          ? `${s.count} ${s.count === 1 ? "tune" : "tunes"} today.`
-          : "Today’s queue is empty."}
-      </p>
       {s.count > 0 && (
         <>
           <div className="stats2 mt-lg">
@@ -580,15 +551,15 @@ function Summary({
                 {s.totalGain > 0 ? "+" : ""}
                 {s.totalGain}
               </div>
-              <div className="small">{s.totalGain >= 0 ? "BPM gained in all" : "BPM change in all"}</div>
+              <div className="small">{s.totalGain >= 0 ? copy.practice.gained : copy.practice.changed}</div>
             </div>
             <div>
               <div className="stat-big">{best ? `+${s.best!.tempoAfter - s.best!.tempoBefore}` : "–"}</div>
-              <div className="small">{best ? `best: ${best.title}` : "no tempo gains"}</div>
+              <div className="small">{best ? copy.practice.best(best.title) : copy.practice.noGains}</div>
             </div>
           </div>
           <div className="mt-md">
-            <span className="eyebrow">How it went</span>
+            <span className="eyebrow">{copy.practice.howItWent}</span>
             <div className="gradesplit mt-sm" style={{ gridTemplateColumns: cols.map((g) => `${s.byGrade[g]}fr`).join(" ") }}>
               {cols.map((g) => (
                 <i key={g} style={{ background: `var(--color-${g}-border)` }} />
@@ -601,24 +572,17 @@ function Summary({
                 </span>
               ))}
             </div>
-            {slipped.length > 0 && (
-              <p className="small mt-sm">
-                {slipped.length === 1
-                  ? `${tunes.find((t) => t.id === slipped[0].tuneId)?.title ?? "One tune"} slipped back to ${slipped[0].tempoAfter} BPM. It’s first up tomorrow.`
-                  : `${slipped.length} tunes slipped back a little. They’re first up tomorrow.`}
-              </p>
-            )}
           </div>
         </>
       )}
       <div className="stack gap-sm push pt-lg">
         {learning && !single && (
           <button className="btn btn-primary btn-block btn-lg" onClick={() => onLearn(learning.id)}>
-            Ten minutes on {learning.title}?
+            {copy.practice.learn(learning.title)}
           </button>
         )}
         <button className={`btn btn-block ${learning && !single ? "btn-quiet" : "btn-primary btn-lg"}`} onClick={onClose}>
-          {single ? "Done" : "I’m done for today"}
+          {single ? copy.practice.done : copy.practice.finish}
         </button>
       </div>
     </div>

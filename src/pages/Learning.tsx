@@ -33,13 +33,13 @@ export function Learning({ tuneId, onClose }: { tuneId: string; onClose: () => v
   if (graduated && tune) return <Graduated tune={tune} take={graduated} onClose={onClose} />;
   if (!tune) {
     return (
-      <div className="stand" role="dialog" aria-modal="true" aria-label="Learning">
+      <div className="stand" role="dialog" aria-modal="true" aria-label={copy.common.learning}>
         <div className="stand-top">
-          <button className="icon-btn ghost" aria-label="Back" onClick={onClose}>
+          <button className="icon-btn ghost" aria-label={copy.common.back} onClick={onClose}>
             <BackIcon />
           </button>
         </div>
-        <p className="center-note">{tunesQ.isLoading ? "Loading…" : "This tune isn’t in your tunes any more."}</p>
+        <p className="center-note">{tunesQ.isLoading ? copy.app.loading : copy.common.tuneGone}</p>
       </div>
     );
   }
@@ -148,14 +148,14 @@ function LearningRun({
   }
 
   return (
-    <div className="stand" role="dialog" aria-modal="true" aria-label={`Learning ${tune.title}`}>
+    <div className="stand" role="dialog" aria-modal="true" aria-label={`${copy.common.learning} ${tune.title}`}>
       <div className="stand-top">
         <div className="side">
-          <button className="icon-btn ghost" aria-label="Back" disabled={recording} onClick={onClose}>
+          <button className="icon-btn ghost" aria-label={copy.common.back} disabled={recording} onClick={onClose}>
             <BackIcon />
           </button>
         </div>
-        <span className="eyebrow ink">{learning ? (total ? `Learning · ${learnt.length} of ${total} bars` : "Learning") : "Loop bars"}</span>
+        <span className="eyebrow ink">{learning ? (total ? copy.learning.header(learnt.length, total) : copy.common.learning) : copy.learning.loopBars}</span>
         <div className="side" />
       </div>
       <div className="stand-body" style={{ gap: "var(--space-sm)" }}>
@@ -186,14 +186,14 @@ function LearningRun({
           <>
             <div className="panel stack gap-2xs" style={{ padding: "10px 10px 6px" }}>
               <div className="hrow between">
-                <span className="eyebrow">Score</span>
+                <span className="eyebrow">{copy.learning.score}</span>
                 <span className="small" style={{ fontSize: 12 }}>
-                  Tap a bar, then tap another to stretch the loop
+                  {copy.learning.tapHint}
                 </span>
               </div>
               <AbcScore
                 abc={abc}
-                label={`Sheet music of ${tune.title}. Tap a bar to loop it.`}
+                label={copy.learning.scoreLabel(tune.title)}
                 onRendered={(v) => {
                   const b = barsOf(v.lines as unknown as AbcLine[]);
                   setBars(b);
@@ -211,31 +211,31 @@ function LearningRun({
                 <span className="chip on" style={{ minHeight: 40, fontSize: 14, paddingRight: 4 }}>
                   <LoopIcon />
                   {rangeLabel(range)}
-                  <button className="icon-btn ghost" aria-label="Clear the loop" style={{ width: 32, height: 32, color: "inherit" }} onClick={() => setRange(null)}>
+                  <button className="icon-btn ghost" aria-label={copy.learning.clearLoop} style={{ width: 32, height: 32, color: "inherit" }} onClick={() => setRange(null)}>
                     <CloseIcon size={14} />
                   </button>
                 </span>
               ) : (
-                <span className="small">Looping the whole tune</span>
+                <span />
               )}
-              {playing && loops > 0 && <span className="small num">{loops + 1}× round</span>}
+              {playing && loops > 0 && <span className="small num">{copy.learning.rounds(loops + 1)}</span>}
             </div>
 
-            <div className="chips" role="group" aria-label="Quick picks">
+            <div className="chips" role="group" aria-label={copy.learning.quickPicks}>
               {chunks(total).map((c) => (
                 <button key={c.from} className="chip" aria-pressed={range?.from === c.from && range?.to === c.to} onClick={() => setRange(c)}>
                   {c.from}–{c.to}
                 </button>
               ))}
               <button className="chip" aria-pressed={!range} onClick={() => setRange(null)}>
-                Whole tune
+                {copy.learning.wholeTune}
               </button>
             </div>
 
-            <div className="seg" role="group" aria-label="Speed">
+            <div className="seg" role="group" aria-label={copy.learning.speed}>
               {speeds.map((s) => (
                 <button key={s} aria-pressed={s === speed} onClick={() => setSpeed(s)}>
-                  {s === target ? `Target ${s}` : s}
+                  {s === target ? copy.learning.target(s) : s}
                 </button>
               ))}
             </div>
@@ -248,7 +248,7 @@ function LearningRun({
                 onClick={() => (playing ? abcPlayback.stop() : loopText && playLoop(loopText))}
               >
                 {playing ? <StopIcon size={18} /> : <LoopIcon size={18} />}
-                {playing ? "Stop loop" : `Loop ${range ? rangeLabel(range).toLowerCase() : "the tune"}`}
+                {playing ? copy.learning.stopLoop : copy.learning.loop(range ? rangeLabel(range).toLowerCase() : copy.learning.theTune)}
               </button>
               <button
                 className="big-ctl"
@@ -256,7 +256,7 @@ function LearningRun({
                 aria-pressed={metro.running}
                 onClick={() => (metro.running ? metro.stop() : metro.start(speed, tune.beats))}
               >
-                {metro.running ? "Stop click" : "Click"}
+                {metro.running ? copy.learning.stopClick : copy.learning.click}
               </button>
             </div>
             {error && (
@@ -268,17 +268,17 @@ function LearningRun({
             {learning && total > 0 && (
               <div className="stack gap-xs push pt-md">
                 <span className="small num">
-                  <b className="strong">{learnt.length}</b> of {total} bars learnt
+                  {copy.common.barsLearnt(learnt.length, total)}
                 </span>
                 <BarStrip total={total} learnt={learnt} sel={range} />
                 <button className="btn btn-secondary btn-block btn-lg mt-xs" disabled={!range} onClick={markLearnt}>
                   <span style={{ color: "var(--color-accent)" }}>
                     <CheckIcon size={18} />
                   </span>
-                  {range ? `I’ve got ${rangeLabel(range).toLowerCase()}` : "Pick bars to mark them learnt"}
+                  {range ? copy.learning.markLearnt(rangeLabel(range).toLowerCase()) : copy.learning.markLearntNone}
                 </button>
                 <button className="btn btn-quiet btn-block" onClick={() => setReady(true)}>
-                  Ready already? Record a full take
+                  {copy.learning.recordFull}
                 </button>
               </div>
             )}
@@ -309,24 +309,21 @@ function ReadyForTake({
       {total > 0 && (
         <div className="stack gap-xs" style={{ width: "100%", textAlign: "left" }}>
           <span className="small num" style={{ color: all ? "var(--color-good)" : undefined, fontWeight: 600 }}>
-            {all ? `All ${total} bars learnt` : `${tune.learntBars.length} of ${total} bars learnt`}
+            {all ? copy.learning.allLearnt(total) : copy.common.barsLearnt(tune.learntBars.length, total)}
           </span>
           <BarStrip total={total} learnt={tune.learntBars} />
         </div>
       )}
       <h2 className="display mt-xl" style={{ fontSize: "2rem" }}>
-        Play it all the way through?
+        {copy.learning.recordFull}
       </h2>
-      <p className="lede mt-sm" style={{ maxWidth: 320 }}>
-        Record one take of the whole tune. Mistakes are fine. It moves the tune into your rotation and becomes your starting point.
-      </p>
       <div className="mt-xl" style={{ width: "100%" }}>
         <Recorder mode="saved" tune={tune} big onRecordingChange={onRecordingChange} onSaved={onSaved} />
       </div>
-      <div className="small mt-sm">Tap to start · {tune.tempo} BPM</div>
+      <div className="small mt-sm">{tune.tempo} {copy.common.bpm}</div>
       {onBack && (
         <button className="btn btn-quiet push" onClick={onBack}>
-          Not yet, keep practising
+          {copy.learning.keepPractising}
         </button>
       )}
     </div>
@@ -336,29 +333,26 @@ function ReadyForTake({
 function Graduated({ tune, take, onClose }: { tune: Tune; take: { durationMs: number; tempo: number }; onClose: () => void }) {
   const nav = useNav();
   return (
-    <div className="stand" role="dialog" aria-modal="true" aria-label="You learnt it">
+    <div className="stand" role="dialog" aria-modal="true" aria-label={copy.learning.learnt}>
       <div className="stand-body center" style={{ paddingTop: 72 }}>
         <div className="asterism" aria-hidden="true">
           * * *
         </div>
         <h1 className="display mt-sm" style={{ fontSize: "2.25rem" }}>
-          You learnt it
+          {copy.learning.learnt}
         </h1>
-        <p className="lede mt-sm">
-          {tune.title} is in your rotation. It comes up tomorrow at {take.tempo} BPM and climbs from there.
-        </p>
+        <p className="lede mt-sm">{copy.learning.inRotation(tune.title)}</p>
         <div className="rec mt-xl" style={{ textAlign: "left" }}>
           <div className="hrow between">
-            <span style={{ fontWeight: 600 }}>First take</span>
+            <span style={{ fontWeight: 600 }}>{copy.learning.firstTake}</span>
             <span className="small num">
-              {take.tempo} BPM · {fmtDuration(take.durationMs)}
+              {take.tempo} {copy.common.bpm} · {fmtDuration(take.durationMs)}
             </span>
           </div>
-          <p className="small">Saved with the tune. Play it back any time from the tune’s page.</p>
         </div>
         <div className="stack gap-sm push pt-lg">
           <button className="btn btn-primary btn-block btn-lg" onClick={() => nav.goTab("today")}>
-            Back to Today
+            {copy.learning.backToToday}
           </button>
           <button
             className="btn btn-secondary btn-block"
@@ -367,7 +361,7 @@ function Graduated({ tune, take, onClose }: { tune: Tune; take: { durationMs: nu
               nav.goTab("tunes", "find");
             }}
           >
-            Pick the next tune to learn
+            {copy.learning.learnAnother}
           </button>
         </div>
       </div>

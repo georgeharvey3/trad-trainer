@@ -11,6 +11,7 @@ import { ReferencePlayer } from "../components/ReferencePlayer";
 import { Recorder } from "../components/Recorder";
 import { Ring } from "../components/ui";
 import { BackIcon, LoopIcon, PlayIcon } from "../components/Icons";
+import { copy } from "../copy";
 
 function shortDate(d: string): string {
   const [y, m, day] = d.split("-").map(Number);
@@ -29,13 +30,13 @@ export function TunePage({ tuneId, onClose }: { tuneId: string; onClose: () => v
 
   if (!tune) {
     return (
-      <div className="stand" role="dialog" aria-modal="true" aria-label="Tune">
+      <div className="stand" role="dialog" aria-modal="true" aria-label={copy.tune.tune}>
         <div className="stand-top">
-          <button className="icon-btn ghost" aria-label="Back" onClick={onClose}>
+          <button className="icon-btn ghost" aria-label={copy.common.back} onClick={onClose}>
             <BackIcon />
           </button>
         </div>
-        <p className="center-note">{tunesQ.isLoading ? "Loading…" : "This tune isn’t in your tunes any more."}</p>
+        <p className="center-note">{tunesQ.isLoading ? copy.app.loading : copy.common.tuneGone}</p>
       </div>
     );
   }
@@ -51,14 +52,14 @@ export function TunePage({ tuneId, onClose }: { tuneId: string; onClose: () => v
     <div className="stand" role="dialog" aria-modal="true" aria-label={tune.title}>
       <div className="stand-top">
         <div className="side">
-          <button className="icon-btn ghost" aria-label="Back" onClick={onClose}>
+          <button className="icon-btn ghost" aria-label={copy.common.back} onClick={onClose}>
             <BackIcon />
           </button>
         </div>
         <span />
         <div className="side end">
           <button className="btn btn-text btn-sm" onClick={() => nav.editTune(tune.id)}>
-            Edit
+            {copy.common.edit}
           </button>
         </div>
       </div>
@@ -66,19 +67,18 @@ export function TunePage({ tuneId, onClose }: { tuneId: string; onClose: () => v
         <div>
           <div className="eyebrow accent">
             {tune.type}
-            {libQ.data && <> · {formatKey(libQ.data.key)} · from The Session</>}
+            {libQ.data && <> · {formatKey(libQ.data.key)}</>}
           </div>
           <h1 className="display mt-xs" style={{ fontSize: "2.125rem" }}>
             {tune.title}
           </h1>
           <p className="small mt-xs">
             {learning ? (
-              "On your learning shelf"
+              copy.common.learning
+            ) : due === copy.common.due.today ? (
+              <b style={{ color: "var(--color-accent)" }}>{copy.common.due.label(due)}</b>
             ) : (
-              <>
-                {series.length ? `First reviewed ${shortDate(series[0].date)} · ` : ""}
-                {due === "today" ? <b style={{ color: "var(--color-accent)" }}>due today</b> : `due ${due}`}
-              </>
+              copy.common.due.label(due)
             )}
           </p>
         </div>
@@ -88,12 +88,11 @@ export function TunePage({ tuneId, onClose }: { tuneId: string; onClose: () => v
             <div className="hrow gap-md">
               {bars ? <Ring done={tune.learntBars.length} total={bars} /> : null}
               <div className="grow">
-                <div style={{ fontWeight: 600 }}>{bars ? `${tune.learntBars.length} of ${bars} bars learnt` : "Learning"}</div>
-                <div className="small">Record a full take to move it into the daily review.</div>
+                <div style={{ fontWeight: 600 }}>{bars ? copy.common.barsLearnt(tune.learntBars.length, bars) : copy.common.learning}</div>
               </div>
             </div>
             <button className="btn btn-primary btn-block btn-lg" onClick={() => nav.openLearning(tune.id)}>
-              Keep learning
+              {copy.common.keepLearning}
             </button>
           </div>
         ) : (
@@ -101,72 +100,70 @@ export function TunePage({ tuneId, onClose }: { tuneId: string; onClose: () => v
             <div className="panel">
               <div className="hrow between" style={{ alignItems: "baseline" }}>
                 <span className="stat-big">
-                  {tune.tempo} <span className="small strong" style={{ fontFamily: "var(--font-body)" }}>BPM</span>
+                  {tune.tempo} <span className="small strong" style={{ fontFamily: "var(--font-body)" }}>{copy.common.bpm}</span>
                 </span>
                 {gain !== 0 && (
                   <span className="small num" style={{ color: gain > 0 ? "var(--color-accent)" : "var(--color-again)", fontWeight: 600 }}>
-                    {gain > 0 ? "+" : ""}
-                    {gain} since {shortDate(series[0].date)}
+                    {copy.tune.since(gain, shortDate(series[0].date))}
                   </span>
                 )}
               </div>
               {series.length > 1 ? (
                 <TempoChart series={series} target={target} />
               ) : (
-                <p className="small mt-sm">The tempo line starts after the first review. Target {target}.</p>
+                <p className="small mt-sm">{copy.tune.target(target)}</p>
               )}
             </div>
             <div className="stats3">
               <div>
                 <div className="stat-mid">{reviews}</div>
-                <div className="small">{reviews === 1 ? "review" : "reviews"}</div>
+                <div className="small">{copy.tune.reviews(reviews)}</div>
               </div>
               <div>
                 <div className="stat-mid">{tune.lapses}</div>
-                <div className="small">{tune.lapses === 1 ? "slip-up" : "slip-ups"}</div>
+                <div className="small">{copy.tune.slips(tune.lapses)}</div>
               </div>
               <div>
                 <div className="stat-mid">{tune.recordingPath ? 1 : 0}</div>
-                <div className="small">{tune.recordingPath ? "take" : "takes"}</div>
+                <div className="small">{copy.tune.takes(tune.recordingPath ? 1 : 0)}</div>
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: tune.libraryTuneId ? "2fr 1fr" : "1fr", gap: 10 }}>
               <button className="btn btn-primary btn-lg" onClick={() => nav.startPractice({ tuneId: tune.id })}>
                 <PlayIcon />
-                Play it now
+                {copy.tune.playNow}
               </button>
               {tune.libraryTuneId && (
                 <button className="btn btn-secondary btn-lg" onClick={() => nav.openLearning(tune.id)}>
                   <LoopIcon />
-                  Loop bars
+                  {copy.tune.loopBars}
                 </button>
               )}
             </div>
           </>
         )}
 
-        <section aria-label="Your take">
+        <section aria-label={copy.common.yourTake}>
           <div className="sect">
-            <span className="eyebrow">Your take</span>
+            <span className="eyebrow">{copy.common.yourTake}</span>
           </div>
           <div className="mt-sm">
             <Recorder mode="saved" tune={tune} />
           </div>
         </section>
 
-        <section aria-label="Reference video">
+        <section aria-label={copy.common.referenceVideo}>
           <div className="sect">
-            <span className="eyebrow">Reference</span>
+            <span className="eyebrow">{copy.tune.reference}</span>
           </div>
           <div className="mt-sm">
             {tune.referenceUrl ? (
               <ReferencePlayer key={tune.referenceUrl} url={tune.referenceUrl} onPlay={() => {}} />
             ) : (
               <div className="panel dashed stack gap-xs" style={{ alignItems: "flex-start" }}>
-                <div style={{ fontWeight: 600 }}>No reference video yet</div>
-                <p className="small">Paste a YouTube link to a player you like. You can slow it to half speed without changing the pitch.</p>
+                <div style={{ fontWeight: 600 }}>{copy.tune.noVideo}</div>
                 <button className="btn btn-secondary btn-sm" onClick={() => nav.editTune(tune.id)}>
-                  Add a video link
+                  {copy.tune.addVideo}
                 </button>
               </div>
             )}
@@ -174,10 +171,9 @@ export function TunePage({ tuneId, onClose }: { tuneId: string; onClose: () => v
         </section>
 
         {tune.libraryTuneId && (
-          <section aria-label="Sheet music">
+          <section aria-label={copy.common.sheetMusic}>
             <div className="sect">
-              <span className="eyebrow">Sheet music</span>
-              <span className="small">First setting on The Session</span>
+              <span className="eyebrow">{copy.common.sheetMusic}</span>
             </div>
             <div className="mt-sm">
               <AbcPlayer libraryTuneId={tune.libraryTuneId} type={tune.type} beats={tune.beats} tempo={tune.tempo} />
@@ -204,11 +200,11 @@ function TempoChart({ series, target }: { series: TempoPoint[]; target: number }
       className="chart mt-sm"
       viewBox={`0 0 ${W} ${H + 14}`}
       role="img"
-      aria-label={`Tempo went from ${series[0].tempo} to ${last.tempo} BPM over ${series.length - 1} reviews. Target ${target}.`}
+      aria-label={copy.tune.chart(series[0].tempo, last.tempo, series.length - 1, target)}
     >
       <line x1="0" y1={y(target)} x2={W} y2={y(target)} stroke="var(--color-good-border)" strokeDasharray="4 4" />
       <text x={W} y={y(target) - 4} textAnchor="end" fontSize="10" fill="var(--color-muted)" fontFamily="IBM Plex Sans, sans-serif">
-        target {target}
+        {copy.tune.chartTarget(target)}
       </text>
       <line x1="0" y1={H} x2={W} y2={H} stroke="var(--color-rule)" />
       <polyline points={pts} fill="none" stroke="var(--color-accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
