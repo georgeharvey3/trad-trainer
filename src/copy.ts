@@ -360,6 +360,6 @@ export const copy = {
     howItWent: "How it went",
     learn: (title: string) => `Learn ${title}`,
     finish: "Finish",
-    noSound: "No sound? Tap anywhere to turn the click on.",
+    noSound: "Tap to turn on the click.",
   },
 };
