@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { AlertIcon, MailIcon } from "../components/Icons";
+import { copy } from "../copy";
 
 type Mode = "signin" | "signup";
 
 /** Plain-words versions of the auth errors people actually hit. */
 function friendly(message: string): string {
-  if (/invalid login credentials/i.test(message)) return "That email and password don’t match. Check them and try again.";
-  if (/email not confirmed/i.test(message)) return "Confirm your email first: open the link we sent you, then sign in.";
-  if (/already registered/i.test(message)) return "There’s already an account with that email. Sign in instead.";
-  return message || "Something went wrong. Try again.";
+  const t = copy.auth.errors;
+  if (/invalid login credentials/i.test(message)) return t.badLogin;
+  if (/email not confirmed/i.test(message)) return t.unconfirmed;
+  if (/already registered/i.test(message)) return t.taken;
+  return t.generic;
 }
 
 export function AuthScreen() {
@@ -45,15 +47,17 @@ export function AuthScreen() {
   if (sentTo) {
     return (
       <div className="auth">
-        <div className="wordmark">Trad Trainer</div>
+        <div className="wordmark">{copy.app.title}</div>
         <div className="auth-rule" />
         <div className="stack center gap-sm" style={{ alignItems: "center", marginTop: 64 }}>
           <span style={{ color: "var(--color-accent)" }}>
             <MailIcon />
           </span>
-          <h1 className="h2 mt-xs">Check your email</h1>
+          <h1 className="h2 mt-xs">{copy.auth.checkEmail}</h1>
           <p className="lede" style={{ maxWidth: 300 }}>
-            We sent a link to <b className="strong">{sentTo}</b>. Tap it to confirm your account, then come back and sign in.
+            {copy.auth.sent.before}
+            <b className="strong">{sentTo}</b>
+            {copy.auth.sent.after}
           </p>
         </div>
         <div className="stack gap-sm mt-xl">
@@ -64,7 +68,7 @@ export function AuthScreen() {
               setMode("signin");
             }}
           >
-            Back to sign in
+            {copy.auth.backToSignIn}
           </button>
           <button
             className="btn btn-quiet btn-block"
@@ -74,7 +78,7 @@ export function AuthScreen() {
               setEmail("");
             }}
           >
-            Wrong address? Start again
+            {copy.auth.otherEmail}
           </button>
         </div>
       </div>
@@ -83,13 +87,8 @@ export function AuthScreen() {
 
   return (
     <div className="auth">
-      <div className="wordmark">Trad Trainer</div>
+      <div className="wordmark">{copy.app.title}</div>
       <div className="auth-rule" />
-      <p className="lede mt-md">
-        {mode === "signin"
-          ? "Keep your tunes in your fingers. A little practice each day, a little faster each week."
-          : "Make an account so your tunes and takes follow you to every device."}
-      </p>
       <form className="stack gap-md mt-xl" onSubmit={onSubmit} noValidate={false}>
         {error && (
           <div className="banner error" role="alert">
@@ -99,14 +98,13 @@ export function AuthScreen() {
         )}
         <div className="field">
           <label className="label" htmlFor="auth-email">
-            Email
+            {copy.auth.email}
           </label>
           <input
             id="auth-email"
             className="input"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -115,7 +113,7 @@ export function AuthScreen() {
         </div>
         <div className="field">
           <label className="label" htmlFor="auth-pw">
-            Password
+            {copy.auth.password}
           </label>
           <div className="pw-wrap">
             <input
@@ -132,22 +130,27 @@ export function AuthScreen() {
               aria-describedby={mode === "signup" ? "auth-pw-hint" : undefined}
             />
             <button type="button" className="btn btn-text btn-sm" onClick={() => setShowPw(!showPw)} aria-pressed={showPw}>
-              {showPw ? "Hide" : "Show"}
+              {showPw ? copy.auth.hide : copy.auth.show}
             </button>
           </div>
           {mode === "signup" && (
             <span id="auth-pw-hint" className="hint" style={password.length >= 6 ? { color: "var(--color-good)" } : undefined}>
-              At least 6 characters
+              {copy.auth.pwHint}
             </span>
           )}
         </div>
         <button className="btn btn-primary btn-block btn-lg mt-xs" type="submit" disabled={busy} aria-busy={busy}>
           {busy && <span className="spinner" />}
-          {busy ? (mode === "signup" ? "Creating account…" : "Signing in…") : mode === "signup" ? "Create account" : "Sign in"}
+          {busy
+            ? mode === "signup"
+              ? copy.auth.creatingAccount
+              : copy.auth.signingIn
+            : mode === "signup"
+              ? copy.auth.createAccount
+              : copy.auth.signIn}
         </button>
       </form>
       <div className="stack center gap-2xs push" style={{ borderTop: "1px solid var(--color-rule)", paddingTop: 18, marginTop: 40 }}>
-        <span className="small">{mode === "signin" ? "New here?" : "Already have an account?"}</span>
         <button
           className="btn btn-text"
           onClick={() => {
@@ -155,7 +158,7 @@ export function AuthScreen() {
             setError(null);
           }}
         >
-          {mode === "signin" ? "Create an account" : "Sign in"}
+          {mode === "signin" ? copy.auth.toSignUp : copy.auth.toSignIn}
         </button>
       </div>
     </div>

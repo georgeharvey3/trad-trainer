@@ -7,6 +7,7 @@ import { todayStr } from "../lib/dates";
 import { TUNE_TYPES, type Settings, type Tune } from "../lib/types";
 import { Stepper, Switch } from "../components/ui";
 import { CheckIcon, DownIcon, DownloadIcon } from "../components/Icons";
+import { copy } from "../copy";
 
 /** Progress first, then the few settings there are. */
 export function You() {
@@ -14,7 +15,7 @@ export function You() {
   return (
     <>
       <header className="mast" style={{ margin: "0 calc(-1 * var(--space-md))" }}>
-        <span className="mast-title">You</span>
+        <span className="mast-title">{copy.you.title}</span>
       </header>
       <Progress />
       {settingsQ.data ? <SettingsForm initial={settingsQ.data} /> : <div className="sk mt-lg" style={{ height: 240 }} />}
@@ -39,46 +40,45 @@ function Progress() {
           <div className="stat-big" style={{ color: "var(--color-accent)" }}>
             {streak(days)}
           </div>
-          <div className="small">day streak</div>
+          <div className="small">{copy.you.streak}</div>
         </div>
         <div>
           <div className="stat-big">{tunes.filter((t: Tune) => t.stage !== "learning").length}</div>
-          <div className="small">in rotation</div>
+          <div className="small">{copy.you.inRotation}</div>
         </div>
         <div>
           <div className="stat-big">{tunes.filter((t: Tune) => t.stage === "learning").length}</div>
-          <div className="small">learning</div>
+          <div className="small">{copy.you.learning}</div>
         </div>
       </div>
 
-      <section aria-label="Last 12 weeks">
+      <section aria-label={copy.you.weeks}>
         <div className="hrow between" style={{ marginBottom: 10 }}>
-          <span className="eyebrow">Last 12 weeks</span>
-          <span className="small num">{daysPlayed} of 84 days</span>
+          <span className="eyebrow">{copy.you.weeks}</span>
+          <span className="small num">{copy.you.daysOf(daysPlayed)}</span>
         </div>
-        <div className="heat" role="img" aria-label={`Practised on ${daysPlayed} of the last 84 days`}>
+        <div className="heat" role="img" aria-label={copy.you.practised(daysPlayed)}>
           {cols.flat().map((c) => (
             <i
               key={c.date}
-              title={`${c.date}: ${c.count} ${c.count === 1 ? "tune" : "tunes"}`}
+              title={copy.you.dayCell(c.date, c.count)}
               className={`${c.level ? `l${c.level}` : ""}${c.isToday ? " today" : ""}${c.isFuture ? " future" : ""}`}
             />
           ))}
         </div>
         <div className="heat-key mt-xs" aria-hidden="true">
-          fewer
+          {copy.you.fewer}
           <i style={{ background: "var(--color-paper-3)" }} />
           <i className="l1" style={{ background: "oklch(80% 0.06 155)" }} />
           <i className="l2" style={{ background: "oklch(62% 0.09 155)" }} />
           <i style={{ background: "var(--color-accent)" }} />
-          more tunes
+          {copy.you.more}
         </div>
       </section>
 
-      <section aria-label="Biggest gains">
+      <section aria-label={copy.you.gains}>
         <div className="sect" style={{ paddingTop: 0 }}>
-          <span className="eyebrow">Biggest gains</span>
-          <span className="small">since first review</span>
+          <span className="eyebrow">{copy.you.gains}</span>
         </div>
         {gains.length ? (
           gains.map((g) => (
@@ -88,7 +88,7 @@ function Progress() {
                   {g.tune.title}
                 </div>
                 <div className="row-sub num">
-                  {g.from} → {g.to} BPM
+                  {copy.you.gainRange(g.from, g.to)}
                 </div>
               </div>
               <span className="mono" style={{ fontWeight: 600, color: "var(--color-accent)" }}>
@@ -97,7 +97,7 @@ function Progress() {
             </div>
           ))
         ) : (
-          <p className="small mt-sm">Grade a few tunes and your tempo gains show up here.</p>
+          <p className="small mt-sm">{copy.you.noGains}</p>
         )}
       </section>
     </div>
@@ -147,11 +147,11 @@ function SettingsForm({ initial }: { initial: Settings }) {
     saved === section ? (
       <span className="hrow gap-2xs" role="status" style={{ fontSize: 12, fontWeight: 600, color: "var(--color-good)" }}>
         <CheckIcon size={14} />
-        Saved
+        {copy.you.saved}
       </span>
     ) : update.isError && saved === null ? (
       <span className="err" style={{ fontSize: 12 }}>
-        Couldn’t save
+        {copy.you.saveFailed}
       </span>
     ) : null;
 
@@ -159,37 +159,34 @@ function SettingsForm({ initial }: { initial: Settings }) {
 
   return (
     <div className="stack pt-lg pb-md">
-      <section aria-label="Practice settings">
+      <section aria-label={copy.you.practiceSettings}>
         <div className="sect">
-          <span className="eyebrow">Practice</span>
+          <span className="eyebrow">{copy.you.practice}</span>
           {savedTick("practice")}
         </div>
         <div className="row">
           <div className="row-main">
-            <div style={{ fontWeight: 600 }}>Daily limit</div>
-            <div className="row-sub">Most tunes to review in a day. Opening a tune doesn’t count — only grading it.</div>
+            <div style={{ fontWeight: 600 }}>{copy.you.dailyLimit}</div>
           </div>
-          <Stepper label="Daily limit" value={local.dailyCap} min={1} max={200} onChange={(v) => commit({ ...local, dailyCap: v }, "practice")} />
+          <Stepper label={copy.you.dailyLimit} value={local.dailyCap} min={1} max={200} onChange={(v) => commit({ ...local, dailyCap: v }, "practice")} />
         </div>
         <div className="row">
           <div className="row-main">
-            <div style={{ fontWeight: 600 }}>Count-in</div>
-            <div className="row-sub">One bar of clicks before each tune</div>
+            <div style={{ fontWeight: 600 }}>{copy.you.countIn}</div>
           </div>
-          <Switch label="Count-in" checked={local.countIn} onChange={(v) => commit({ ...local, countIn: v }, "practice")} />
+          <Switch label={copy.you.countIn} checked={local.countIn} onChange={(v) => commit({ ...local, countIn: v }, "practice")} />
         </div>
         <div className="row">
           <div className="row-main">
-            <div style={{ fontWeight: 600 }}>Keep screen on</div>
-            <div className="row-sub">While practising or learning</div>
+            <div style={{ fontWeight: 600 }}>{copy.you.keepAwake}</div>
           </div>
-          <Switch label="Keep screen on" checked={local.keepAwake} onChange={(v) => commit({ ...local, keepAwake: v }, "practice")} />
+          <Switch label={copy.you.keepAwake} checked={local.keepAwake} onChange={(v) => commit({ ...local, keepAwake: v }, "practice")} />
         </div>
       </section>
 
-      <section aria-label="Target tempos" className="mt-md">
+      <section aria-label={copy.you.targetTempos} className="mt-md">
         <div className="sect">
-          <span className="eyebrow">Target tempos · BPM</span>
+          <span className="eyebrow">{copy.you.targets}</span>
           {savedTick("targets")}
         </div>
         {types.map((t) => (
@@ -198,7 +195,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
               {t}
             </span>
             <Stepper
-              label={`${t} target`}
+              label={copy.you.typeTarget(t)}
               value={local.targets[t] ?? 200}
               min={40}
               max={300}
@@ -208,34 +205,33 @@ function SettingsForm({ initial }: { initial: Settings }) {
           </div>
         ))}
         <button className="row btn-text" style={{ justifyContent: "space-between", minHeight: 52, padding: 0, fontSize: "0.9375rem" }} onClick={() => setAllTypes(!allTypes)}>
-          {allTypes ? "Show fewer" : `Show ${TUNE_TYPES.length - COMMON_TYPES.length} more types`}
+          {allTypes ? copy.you.showFewer : copy.you.showMore(TUNE_TYPES.length - COMMON_TYPES.length)}
           <span style={{ transform: allTypes ? "rotate(180deg)" : undefined, display: "inline-flex" }}>
             <DownIcon size={16} />
           </span>
         </button>
-        <p className="small mt-sm">Each grade moves a tune’s tempo: Easy +4, Good +2, Hard 0, Again −8. It never goes past the target.</p>
       </section>
 
-      <section aria-label="Account" className="mt-md">
+      <section aria-label={copy.you.account} className="mt-md">
         <div className="sect">
-          <span className="eyebrow">Account</span>
+          <span className="eyebrow">{copy.you.account}</span>
         </div>
         <div className="row">
           <div className="row-main">
             <div className="row-sub" style={{ margin: 0 }}>
-              Signed in as
+              {copy.you.signedInAs}
             </div>
             <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{user?.email}</div>
           </div>
           <button className="btn btn-secondary btn-sm" onClick={() => void signOut()}>
-            Sign out
+            {copy.you.signOut}
           </button>
         </div>
         <button className="row" onClick={exportBackup}>
           <span className="row-main">
-            <span style={{ fontWeight: 600, display: "block" }}>Download a backup</span>
+            <span style={{ fontWeight: 600, display: "block" }}>{copy.you.backup}</span>
             <span className="row-sub" style={{ display: "block" }}>
-              Tunes and settings as a JSON file. Takes stay in the cloud and aren’t included.
+              {copy.you.backupNote}
             </span>
           </span>
           <span style={{ color: "var(--color-muted)" }}>
@@ -246,7 +242,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
           <div className="banner ok mt-sm" role="status">
             <CheckIcon />
             <span>
-              Saved <span className="mono">{exported}</span>
+              {copy.you.backupSaved} <span className="mono">{exported}</span>
             </span>
           </div>
         )}

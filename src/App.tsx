@@ -68,7 +68,7 @@ function AppShell() {
           {tab === "you" && <You />}
         </div>
       </main>
-      <nav className="tabbar" aria-label="Main">
+      <nav className="tabbar" aria-label={copy.app.nav}>
         {TABS.map((t) => (
           <button
             key={t}

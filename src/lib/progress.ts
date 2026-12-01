@@ -3,6 +3,7 @@
  * Pure functions; dates are local `YYYY-MM-DD` strings (see lib/dates).
  */
 import { addDays, daysUntil, todayStr } from "./dates";
+import { copy } from "../copy";
 import type { Grade, LibraryTune, Review, SessionResult, Tune, TuneType } from "./types";
 
 /** The days on which at least one tune was graded, with how many. */
@@ -26,8 +27,6 @@ export function streak(days: Map<string, number>, today = todayStr()): number {
   return n;
 }
 
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
 function weekday(date: string): number {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(y, m - 1, d).getDay();
@@ -46,7 +45,7 @@ export function weekStrip(days: Map<string, number>, today = todayStr()): WeekDa
   const start = addDays(today, -weekday(today));
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(start, i);
-    return { date, label: WEEKDAYS[i], played: days.has(date), isToday: date === today, isFuture: date > today };
+    return { date, label: copy.common.weekdaysShort[i], played: days.has(date), isToday: date === today, isFuture: date > today };
   });
 }
 
@@ -150,10 +149,10 @@ export function typeBreakdown(tunes: Pick<Tune, "type">[]): string {
 /** When a tune is next due, in a few words: `today`, `tomorrow`, `Thu`, `in 9 days`. */
 export function dueLabel(due: string): string {
   const d = daysUntil(due);
-  if (d <= 0) return "today";
-  if (d === 1) return "tomorrow";
-  if (d < 7) return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][weekday(due)];
-  return `in ${d} days`;
+  if (d <= 0) return copy.common.due.today;
+  if (d === 1) return copy.common.due.tomorrow;
+  if (d < 7) return copy.common.due.weekdays[weekday(due)];
+  return copy.common.due.inDays(d);
 }
 
 /**
@@ -162,8 +161,8 @@ export function dueLabel(due: string): string {
  */
 export function backIn(due: string): string {
   const d = daysUntil(due);
-  if (d <= 1) return "back tomorrow";
-  return `back in ${d} days`;
+  if (d <= 1) return copy.common.due.backTomorrow;
+  return copy.common.due.backIn(d);
 }
 
 /**

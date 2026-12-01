@@ -5,6 +5,7 @@ import type { Tune } from "../lib/types";
 import { fmtDuration } from "../lib/format";
 import { Sheet } from "./ui";
 import { PauseIcon, PlayIcon, StopIcon } from "./Icons";
+import { copy } from "../copy";
 
 interface CommonProps {
   /** Why recording is off right now ("Stop the metronome first"), or null. */
@@ -25,8 +26,8 @@ type Props =
 
 function errorText(err: unknown, fallback: string): string {
   const msg = err instanceof Error ? err.message : "";
-  if (/denied|not allowed|permission/i.test(msg)) return "Microphone blocked. Allow it in your browser settings, then try again.";
-  return msg || fallback;
+  if (/denied|not allowed|permission/i.test(msg)) return copy.recorder.micBlocked;
+  return fallback;
 }
 
 export function Recorder(props: Props) {
@@ -77,7 +78,7 @@ export function Recorder(props: Props) {
       setNow(Date.now());
       setLive(true);
     } catch (err) {
-      setError(errorText(err, "Couldn’t start recording."));
+      setError(errorText(err, copy.recorder.startFailed));
     }
   }
 
@@ -93,7 +94,7 @@ export function Recorder(props: Props) {
       props.onSaved?.(rec);
     } catch (err) {
       setLive(false);
-      setError(errorText(err, "Couldn’t save your take. Try again."));
+      setError(errorText(err, copy.recorder.saveFailed));
     }
   }
 
@@ -111,14 +112,14 @@ export function Recorder(props: Props) {
     try {
       await del.mutateAsync(props.tune);
     } catch (err) {
-      setError(errorText(err, "Couldn’t delete the take."));
+      setError(errorText(err, copy.recorder.deleteFailed));
     }
   }
 
   if (!isRecordingSupported()) {
     return (
       <div className="banner error" role="status">
-        Recording doesn’t work in this browser.
+        {copy.recorder.unsupported}
       </div>
     );
   }
@@ -127,11 +128,11 @@ export function Recorder(props: Props) {
 
   if (recording) {
     return (
-      <div className="rec live" role="group" aria-label="Recording">
+      <div className="rec live" role="group" aria-label={copy.recorder.recording}>
         <div className="hrow between">
           <span className="hrow gap-xs" style={{ fontWeight: 600, color: "var(--color-again)" }}>
             <span className="rec-dot" />
-            Recording
+            {copy.recorder.recording}
           </span>
           <span className="rec-time" aria-live="off">
             {fmtDuration(now - startedAt)}
@@ -140,10 +141,10 @@ export function Recorder(props: Props) {
         <div className="hrow gap-sm">
           <button className="btn btn-primary grow" onClick={stopAndSave}>
             <StopIcon size={16} />
-            Stop &amp; save
+            {copy.recorder.stopSave}
           </button>
           <button className="btn btn-secondary" onClick={discard}>
-            Discard
+            {copy.recorder.discard}
           </button>
         </div>
       </div>
@@ -155,7 +156,7 @@ export function Recorder(props: Props) {
       <div className="rec" role="status">
         <span className="hrow gap-sm small">
           <span className="spinner" />
-          Saving your take…
+          {copy.recorder.saving}
         </span>
       </div>
     );
@@ -164,7 +165,7 @@ export function Recorder(props: Props) {
   if (big) {
     return (
       <div className="stack gap-sm" style={{ alignItems: "center" }}>
-        <button className="rec-big" aria-label="Start recording" disabled={!!blockedReason} onClick={start}>
+        <button className="rec-big" aria-label={copy.recorder.start} disabled={!!blockedReason} onClick={start}>
           <span className="rec-dot" />
         </button>
         {error && (
@@ -179,12 +180,12 @@ export function Recorder(props: Props) {
   return (
     <div className="stack gap-xs">
       {hasTake && playbackUrl ? (
-        <TakePlayer url={playbackUrl} durationMs={durationMs ?? null} label={props.mode === "draft" ? "Take ready" : "Your take"} />
+        <TakePlayer url={playbackUrl} durationMs={durationMs ?? null} label={copy.common.yourTake} />
       ) : (
         <div className="rec" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <button
             className="icon-btn"
-            aria-label="Start recording"
+            aria-label={copy.recorder.start}
             style={{ borderColor: "var(--color-again-border)" }}
             disabled={!!blockedReason}
             onClick={start}
@@ -192,8 +193,8 @@ export function Recorder(props: Props) {
             <span className="rec-dot" style={{ width: 14, height: 14 }} />
           </button>
           <div className="grow">
-            <div style={{ fontWeight: 600 }}>Record a take</div>
-            <div className="small">{blockedReason ?? (props.mode === "draft" ? "It’s saved with the tune." : "No take yet")}</div>
+            <div style={{ fontWeight: 600 }}>{copy.recorder.record}</div>
+            {blockedReason && <div className="small">{blockedReason}</div>}
           </div>
         </div>
       )}
@@ -201,11 +202,11 @@ export function Recorder(props: Props) {
         <div className="hrow gap-sm">
           <button className="btn btn-secondary btn-sm" disabled={!!blockedReason} onClick={start}>
             <span className="rec-dot" />
-            Record again
+            {copy.recorder.recordAgain}
           </button>
           <span className="grow" />
           <button className="btn btn-text btn-sm" style={{ color: "var(--color-again)" }} onClick={() => setConfirmDelete(true)}>
-            {props.mode === "draft" ? "Discard take" : "Delete take"}
+            {props.mode === "draft" ? copy.recorder.discardTake : copy.recorder.deleteTake}
           </button>
         </div>
       )}
@@ -216,15 +217,15 @@ export function Recorder(props: Props) {
         </div>
       )}
       {confirmDelete && (
-        <Sheet label="Delete take" role="alertdialog" onClose={() => setConfirmDelete(false)}>
-          <div className="h2">Delete this take?</div>
-          <p className="lede mt-xs">It can’t be brought back.</p>
+        <Sheet label={copy.recorder.deleteTake} role="alertdialog" onClose={() => setConfirmDelete(false)}>
+          <div className="h2">{copy.recorder.confirmDelete}</div>
+          <p className="lede mt-xs">{copy.recorder.cantUndo}</p>
           <div className="stack gap-sm mt-lg">
             <button className="btn btn-secondary btn-block btn-lg" onClick={() => setConfirmDelete(false)}>
-              Keep it
+              {copy.common.keepIt}
             </button>
             <button className="btn btn-danger-fill btn-block" onClick={remove}>
-              Delete take
+              {copy.recorder.deleteTake}
             </button>
           </div>
         </Sheet>
@@ -249,7 +250,7 @@ function TakePlayer({ url, durationMs, label }: { url: string; durationMs: numbe
       <div className="hrow gap-sm">
         <button
           className="icon-btn solid"
-          aria-label={playing ? "Pause take" : "Play take"}
+          aria-label={playing ? copy.recorder.pause : copy.recorder.play}
           onClick={() => {
             const a = audioRef.current;
             if (!a) return;
@@ -266,7 +267,7 @@ function TakePlayer({ url, durationMs, label }: { url: string; durationMs: numbe
           max={Math.max(1, total)}
           step={0.1}
           value={pos}
-          aria-label="Position in take"
+          aria-label={copy.recorder.position}
           onChange={(e) => {
             const v = Number(e.target.value);
             setPos(v);

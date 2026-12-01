@@ -1,3 +1,5 @@
+import { copy } from "../copy";
+
 /**
  * Plain-words text for a failed database write. Supabase throws a plain
  * PostgrestError object (`{ message, code }`), not an Error.
@@ -23,12 +25,11 @@ export function isMissingSchema(err: unknown): boolean {
   );
 }
 
-export const MIGRATION_HINT =
-  "Your database needs an update. Run supabase/migrations/0006_learning_and_reviews.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_HINT = copy.common.migrationHint;
 
 /** What to tell the person when a write fails. */
 export function writeErrorText(err: unknown, fallback: string): string {
   if (isMissingSchema(err)) return MIGRATION_HINT;
   const msg = (err as { message?: string } | null)?.message;
-  return msg ? `${fallback} (${msg})` : fallback;
+  return msg ? copy.common.withReason(fallback, msg) : fallback;
 }

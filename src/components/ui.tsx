@@ -1,6 +1,7 @@
 /** Small shared controls: sheet, stepper, switch, progress ring, bar strip. */
 import { useEffect, useRef, type ReactNode } from "react";
 import { MinusIcon, PlusIcon } from "./Icons";
+import { copy } from "../copy";
 
 /**
  * A bottom sheet over a shade. Escape and a tap on the shade close it. Focus
@@ -73,7 +74,7 @@ export function Stepper({
     <div className="stepper" role="group" aria-label={label}>
       <button
         type="button"
-        aria-label={`Lower ${label.toLowerCase()}`}
+        aria-label={copy.controls.lower(label)}
         disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - step))}
       >
@@ -84,7 +85,7 @@ export function Stepper({
       </span>
       <button
         type="button"
-        aria-label={`Raise ${label.toLowerCase()}`}
+        aria-label={copy.controls.raise(label)}
         disabled={value >= max}
         onClick={() => onChange(Math.min(max, value + step))}
       >
@@ -113,7 +114,7 @@ export function Ring({ done, total, small = false }: { done: number; total: numb
   const c = 2 * Math.PI * r;
   const frac = total > 0 ? Math.min(1, done / total) : 0;
   return (
-    <svg className={`ring${small ? " sm" : ""}`} viewBox="0 0 52 52" role="img" aria-label={`${done} of ${total} bars learnt`}>
+    <svg className={`ring${small ? " sm" : ""}`} viewBox="0 0 52 52" role="img" aria-label={copy.common.barsLearnt(done, total)}>
       <circle cx="26" cy="26" r={r} fill="none" stroke="var(--color-rule)" strokeWidth={small ? 5 : 4} />
       <circle
         cx="26"
