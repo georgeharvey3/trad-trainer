@@ -35,7 +35,7 @@ export const copy = {
     yourTake: "Your take",
     sheetMusic: "Sheet music",
     referenceVideo: "Reference video",
-    loadTunesFailed: "Couldn’t load your tunes.",
+    loadTunesFailed: "Couldn’t load your tunes. Try again.",
     tuneGone: "This tune isn’t in your tunes any more.",
     duplicate: (type: string, title: string) => `You already have a ${type.toLowerCase()} called “${title}”.`,
     barsLearnt: (done: number, total: number) => `${done} of ${total} bars learnt`,
@@ -75,12 +75,12 @@ export const copy = {
     toSignUp: "Create an account",
     toSignIn: "Sign in",
     checkEmail: "Check your email",
-    sent: { before: "We sent a link to ", after: ". Tap it to confirm your account, then sign in." },
+    sent: { before: "Confirm your account with the link sent to ", after: "." },
     backToSignIn: "Back to sign in",
     otherEmail: "Use another email",
     errors: {
       badLogin: "That email and password don’t match.",
-      unconfirmed: "Confirm your email first: open the link we sent you.",
+      unconfirmed: "Open the link we emailed you, then sign in.",
       taken: "There’s already an account with that email. Sign in instead.",
       generic: "Something went wrong. Try again.",
     },
@@ -88,10 +88,10 @@ export const copy = {
 
   /** A grade and the line that says how the tune felt, so a grade means the same thing every day. */
   grades: [
-    { g: "again", label: "Again", line: "Fell apart. Back tomorrow, a bit slower." },
-    { g: "hard", label: "Hard", line: "Got through, with slips." },
-    { g: "good", label: "Good", line: "Solid. A touch faster next time." },
-    { g: "easy", label: "Easy", line: "Could play it in my sleep." },
+    { g: "again", label: "Again", line: "Couldn’t get through it." },
+    { g: "hard", label: "Hard", line: "Got through with mistakes." },
+    { g: "good", label: "Good", line: "Clean, with a slip or two." },
+    { g: "easy", label: "Easy", line: "Played it without thinking." },
   ] as { g: Grade; label: string; line: string }[],
   gradeLabel: { again: "Again", hard: "Hard", good: "Good", easy: "Easy" } as Record<Grade, string>,
 
@@ -131,7 +131,7 @@ export const copy = {
     discardTake: "Discard take",
     deleteTake: "Delete take",
     confirmDelete: "Delete this take?",
-    cantUndo: "It can’t be brought back.",
+    cantUndo: "This can’t be undone.",
     play: "Play take",
     pause: "Pause take",
     position: "Position in take",
@@ -139,7 +139,7 @@ export const copy = {
     micBlocked: "Microphone blocked. Allow it in your browser settings, then try again.",
     startFailed: "Couldn’t start recording.",
     saveFailed: "Couldn’t save your take. Try again.",
-    deleteFailed: "Couldn’t delete the take.",
+    deleteFailed: "Couldn’t delete the take. Try again.",
   },
 
   editor: {
@@ -193,7 +193,7 @@ export const copy = {
     loopBars: "Loop bars",
     header: (done: number, total: number) => `Learning · ${done} of ${total} bars`,
     score: "Score",
-    tapHint: "Tap a bar, then tap another to stretch the loop.",
+    tapHint: "Tap a bar to loop it. Tap another to extend.",
     scoreLabel: (title: string) => `Sheet music of ${title}. Tap a bar to loop it.`,
     clearLoop: "Clear the loop",
     rounds: (n: number) => `${n}× round`,
