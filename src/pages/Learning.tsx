@@ -72,6 +72,9 @@ function LearningRun({
   const [range, setRange] = useState<BarRange | null>(null);
   const [bars, setBars] = useState<Bar[]>([]);
   const [ready, setReady] = useState(false);
+  // Set when the player backs out of the full-take prompt, so it stops
+  // reappearing just because every bar is learnt.
+  const [dismissed, setDismissed] = useState(false);
   const [recording, setRecording] = useState(false);
   const [loops, setLoops] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +95,7 @@ function LearningRun({
   const total = bars.length;
   const learnt = tune.learntBars;
   const allLearnt = learning && total > 0 && learnt.length >= total;
-  const showReady = learning && (ready || allLearnt || (!abc && !libQ.isLoading));
+  const showReady = learning && (ready || (allLearnt && !dismissed) || (!abc && !libQ.isLoading));
   const loopRange = useMemo(() => range ?? (total ? { from: 1, to: total } : null), [range, total]);
   const loopText = useMemo(() => (abc && bars.length && loopRange ? loopAbc(abc, bars, loopRange) : null), [abc, bars, loopRange]);
 
@@ -117,7 +120,7 @@ function LearningRun({
     metro.stop();
     const visual = abcjs.renderAbc(hiddenRef.current, text, {})[0];
     setLoops(0);
-    abcPlayback.start(visual, self, { loop: true }).catch(() => setError(copy.abcPlayer.playFailed));
+    abcPlayback.start(visual, self, { loop: true, onLoop: () => setLoops((l) => l + 1) }).catch(() => setError(copy.abcPlayer.playFailed));
   }
   useEffect(() => {
     if (abcPlayback.isOwner(self) && loopText) playLoop(loopText);
@@ -131,15 +134,6 @@ function LearningRun({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recording]);
-
-  // Count the times round, roughly: one loop lasts this long.
-  useEffect(() => {
-    if (!playing || !loopRange) return;
-    const beatsPerBar = tune.beats;
-    const ms = ((loopRange.to - loopRange.from + 1) * beatsPerBar * 60000) / speed;
-    const id = setInterval(() => setLoops((l) => l + 1), ms);
-    return () => clearInterval(id);
-  }, [playing, loopRange, speed, tune.beats]);
 
   function markLearnt() {
     if (!range) return;
@@ -173,7 +167,14 @@ function LearningRun({
           <ReadyForTake
             tune={tune}
             total={total}
-            onBack={abc ? () => setReady(false) : undefined}
+            onBack={
+              abc
+                ? () => {
+                    setReady(false);
+                    setDismissed(true);
+                  }
+                : undefined
+            }
             onRecordingChange={setRecording}
             onSaved={(rec) => {
               update.mutate({ id: tune.id, patch: graduateFields(tune.tempo) });

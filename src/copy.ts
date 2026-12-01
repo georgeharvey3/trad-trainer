@@ -37,6 +37,9 @@ export const copy = {
     referenceVideo: "Reference video",
     loadTunesFailed: "Couldn’t load your tunes. Try again.",
     tuneGone: "This tune isn’t in your tunes any more.",
+    migrationHint:
+      "Your database needs an update. Run supabase/migrations/0006_learning_and_reviews.sql in the Supabase SQL editor, then try again.",
+    withReason: (text: string, reason: string) => `${text} (${reason})`,
     duplicate: (type: string, title: string) => `You already have a ${type.toLowerCase()} called “${title}”.`,
     barsLearnt: (done: number, total: number) => `${done} of ${total} bars learnt`,
     sheetMusicOf: (name: string) => `Sheet music of ${name}`,
@@ -357,5 +360,6 @@ export const copy = {
     howItWent: "How it went",
     learn: (title: string) => `Learn ${title}`,
     finish: "Finish",
+    noSound: "No sound? Tap anywhere to turn the click on.",
   },
 };

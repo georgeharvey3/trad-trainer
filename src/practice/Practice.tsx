@@ -316,6 +316,11 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
               <i key={i} className={counted > 0 && i < beatInBar ? "on" : i === 0 ? "first" : ""} />
             ))}
           </div>
+          {metro.silent && (
+            <p className="small mt-sm" role="status">
+              {copy.practice.noSound}
+            </p>
+          )}
           <button className="btn btn-quiet push" onClick={() => setPhase("next")}>
             {copy.common.cancel}
           </button>
@@ -406,6 +411,11 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
             {recording ? copy.practice.recording : copy.practice.record}
           </button>
         </div>
+        {metro.silent && (
+          <p className="small center mt-sm" role="status">
+            {copy.practice.noSound}
+          </p>
+        )}
         <div className="push pt-lg">
           <button className="done-btn" onClick={done} disabled={recording}>
             {copy.practice.done}

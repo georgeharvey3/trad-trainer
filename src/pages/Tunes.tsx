@@ -6,6 +6,7 @@ import { dueLabel, starterSet, tempoSeries } from "../lib/progress";
 import { getBarCount } from "../lib/barCount";
 import { targetTempo } from "../lib/srs";
 import { PAGE_SIZE } from "../lib/paging";
+import { isDuplicate, writeErrorText } from "../lib/dbErrors";
 import { TUNE_TYPES, type LibraryTune, type Review, type Stage, type Tune } from "../lib/types";
 import { useNav } from "../nav";
 import { AbcPlayer } from "../components/AbcPlayer";
@@ -424,8 +425,7 @@ function AddSheet({ tune, onClose }: { tune: LibraryTune; onClose: () => void })
         if (stage === "learning") nav.openLearning(created.id);
       },
       onError: (e) => {
-        const code = (e as { code?: string } | null)?.code;
-        setError(code === "23505" ? copy.common.duplicate(tune.type, tune.name) : copy.tunes.addFailed);
+        setError(isDuplicate(e) ? copy.common.duplicate(tune.type, tune.name) : writeErrorText(e, copy.tunes.addFailed));
       },
     });
   }
