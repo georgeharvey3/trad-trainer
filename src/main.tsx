@@ -5,8 +5,9 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { App } from "./App";
 import "./index.css";
 
-import { installDebugOverlay } from "./debugOverlay"; // [DEBUG-tap]
-installDebugOverlay(); // [DEBUG-tap]
+import { installTapTrail } from "./lib/tapLog";
+
+installTapTrail();
 
 const queryClient = new QueryClient({
   defaultOptions: {

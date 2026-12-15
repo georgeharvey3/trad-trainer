@@ -8,6 +8,7 @@ import { TUNE_TYPES, type Settings, type Tune } from "../lib/types";
 import { Stepper, Switch } from "../components/ui";
 import { CheckIcon, DownIcon, DownloadIcon } from "../components/Icons";
 import { copy } from "../copy";
+import { clearProblems, loadProblems, PROBLEMS_EVENT, problemsText } from "../lib/tapLog";
 
 /** Progress first, then the few settings there are. */
 export function You() {
@@ -19,6 +20,7 @@ export function You() {
       </header>
       <Progress />
       {settingsQ.data ? <SettingsForm initial={settingsQ.data} /> : <div className="sk mt-lg" style={{ height: 240 }} />}
+      <ProblemLog />
     </>
   );
 }
@@ -249,5 +251,62 @@ function SettingsForm({ initial }: { initial: Settings }) {
         <p className="small center mt-lg">Tunes and sheet music from The Session</p>
       </section>
     </div>
+  );
+}
+
+/**
+ * Problems the app logged on this device (see lib/tapLog), ready to copy
+ * into a bug report. Hidden when there are none.
+ */
+function ProblemLog() {
+  const [problems, setProblems] = useState(loadProblems);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const sync = () => setProblems(loadProblems());
+    window.addEventListener(PROBLEMS_EVENT, sync);
+    return () => window.removeEventListener(PROBLEMS_EVENT, sync);
+  }, []);
+  if (!problems.length) return null;
+
+  async function copyLog() {
+    try {
+      await navigator.clipboard.writeText(problemsText(problems));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <section aria-label={copy.you.problems} className="pb-md">
+      <div className="sect">
+        <span className="eyebrow">{copy.you.problems}</span>
+        {copied && (
+          <span className="hrow gap-2xs" role="status" style={{ fontSize: 12, fontWeight: 600, color: "var(--color-good)" }}>
+            <CheckIcon size={14} />
+            {copy.you.logCopied}
+          </span>
+        )}
+      </div>
+      <div className="row">
+        <div className="row-main">
+          <div style={{ fontWeight: 600 }}>{copy.you.problemCount(problems.length)}</div>
+        </div>
+        <div className="hrow gap-xs">
+          <button className="btn btn-secondary btn-sm" onClick={() => void copyLog()}>
+            {copy.you.copyLog}
+          </button>
+          <button
+            className="btn btn-quiet btn-sm"
+            onClick={() => {
+              clearProblems();
+              setCopied(false);
+            }}
+          >
+            {copy.you.clearLog}
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -166,6 +166,8 @@ main {
 }
 .gopt:active:not(:disabled) { transform: scale(0.98); }
 .gopt:disabled { opacity: 0.5; }
+/* No double-tap zoom or text selection on the big practice buttons: a tap is a tap. */
+.gopt, .done-btn { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .gopt b { font-size: var(--text-lg); display: block; }
 .gopt .gopt-line { font-size: var(--text-sm); opacity: 0.85; display: block; }
 .gopt.neutral { border-color: var(--color-rule-2); background: var(--color-paper); }

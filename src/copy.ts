@@ -318,6 +318,11 @@ export const copy = {
     backup: "Download a backup",
     backupNote: "Takes aren’t included.",
     backupSaved: "Saved",
+    problems: "Problems logged",
+    problemCount: (n: number) => `${n} ${plural(n, "problem", "problems")} on this device`,
+    copyLog: "Copy log",
+    logCopied: "Copied",
+    clearLog: "Clear",
   },
 
   practice: {
