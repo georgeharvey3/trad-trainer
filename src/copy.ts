@@ -351,6 +351,8 @@ export const copy = {
     recording: "Recording",
     done: "Done",
     howDidItGo: (title: string) => `How did ${title} go?`,
+    gradeFailed: "Couldn’t save the grade. Try again.",
+    gradeTimedOut: "Couldn’t reach the server. Try again.",
     playAgain: "Play it again",
     nothingToPlay: "Nothing to play",
     gained: "BPM gained in all",

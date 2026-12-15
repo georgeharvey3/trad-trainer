@@ -164,7 +164,8 @@ main {
   text-align: left; width: 100%;
   transition: transform var(--dur-micro) var(--ease-out);
 }
-.gopt:active { transform: scale(0.98); }
+.gopt:active:not(:disabled) { transform: scale(0.98); }
+.gopt:disabled { opacity: 0.5; }
 .gopt b { font-size: var(--text-lg); display: block; }
 .gopt .gopt-line { font-size: var(--text-sm); opacity: 0.85; display: block; }
 .gopt.neutral { border-color: var(--color-rule-2); background: var(--color-paper); }

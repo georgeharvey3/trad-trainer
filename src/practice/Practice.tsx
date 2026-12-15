@@ -25,6 +25,8 @@ import type { PracticeOptions } from "../nav";
 import { useNav } from "../nav";
 import { copy } from "../copy";
 import { Sheet } from "../components/ui";
+import { writeErrorText } from "../lib/dbErrors";
+import { dbg } from "../debugOverlay"; // [DEBUG-tap]
 import { useWakeLock } from "../hooks/useWakeLock";
 import { AbcPlayer } from "../components/AbcPlayer";
 import { AbcScore } from "../components/AbcScore";
@@ -76,6 +78,7 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
   const [recording, setRecording] = useState(false);
   const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [gradeError, setGradeError] = useState<string | null>(null);
 
   const tune = tunes.find((t) => t.id === currentId) ?? null;
   const sitting = useRef<string[]>([]);
@@ -108,6 +111,8 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
   }
 
   function done() {
+    dbg(`done() metro=${metronome.running}`); // [DEBUG-tap]
+    setGradeError(null);
     metro.stop();
     abcPlayback.stop();
     setTool(null);
@@ -115,8 +120,10 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
   }
 
   async function grade(g: Grade) {
+    dbg(`grade(${g}) tune=${!!tune} busy=${busy} phase=${phase}`); // [DEBUG-tap]
     if (!tune || busy) return;
     setBusy(true);
+    setGradeError(null);
     try {
       const outcome = await gradeTune(tune, g, settings);
       const s = recordResult(session, outcome);
@@ -127,6 +134,11 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
       const n = next(s, tune.id);
       setCurrentId(n?.id ?? null);
       setPhase(n ? "next" : "summary");
+      dbg(`grade ok next=${n?.id ?? "none"}`); // [DEBUG-tap]
+    } catch (err) {
+      dbg(`grade err ${JSON.stringify(err)}`); // [DEBUG-tap]
+      const timedOut = /TimeoutError|AbortError/.test((err as { message?: string } | null)?.message ?? "");
+      setGradeError(timedOut ? copy.practice.gradeTimedOut : writeErrorText(err, copy.practice.gradeFailed));
     } finally {
       setBusy(false);
     }
@@ -482,7 +494,12 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
       {phase === "grading" && (
         <Sheet label={copy.practice.howDidItGo(tune.title)} onClose={() => begin()}>
           <h2 className="h2">{copy.practice.howDidItGo(tune.title)}</h2>
-          <div className="stack gap-xs mt-md">
+          {gradeError && (
+            <div className="banner error mt-sm" role="alert">
+              {gradeError}
+            </div>
+          )}
+          <div className="stack gap-xs mt-md" aria-busy={busy}>
             {copy.grades.map(({ g, label, line }, i) => (
               <button key={g} className={`gopt g-${g}`} disabled={busy} onClick={() => void grade(g)}>
                 <span className="gkey" aria-hidden="true">

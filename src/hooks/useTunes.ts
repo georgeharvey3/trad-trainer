@@ -112,13 +112,10 @@ export function useUpdateTune() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Tune> }) => {
-      const { data, error } = await supabase
-        .from("tunes")
-        .update(tuneToRow(patch))
-        .eq("id", id)
-        .select("*")
-        .single();
+    mutationFn: async ({ id, patch, signal }: { id: string; patch: Partial<Tune>; signal?: AbortSignal }) => {
+      let q = supabase.from("tunes").update(tuneToRow(patch)).eq("id", id).select("*");
+      if (signal) q = q.abortSignal(signal);
+      const { data, error } = await q.single();
       if (error) throw error;
       return rowToTune(data as TuneRow);
     },
@@ -203,9 +200,17 @@ export interface GradeOutcome extends SessionResult {
 }
 
 /**
+ * How long a grade may wait on the network. On iOS a home-screen app can be
+ * left with a dead connection, and then a request never settles: without a
+ * limit the grade buttons wait for ever.
+ */
+export const GRADE_TIMEOUT_MS = 10_000;
+
+/**
  * Apply an SRS grade to a tune, persist the new schedule and tempo, and log a
  * review. The schedule is the source of truth: a failed review log does not
- * fail the grade.
+ * fail the grade. Both requests are cancelled after `GRADE_TIMEOUT_MS`, and
+ * the grade then fails.
  */
 export function useGradeTune() {
   const { user } = useAuth();
@@ -223,7 +228,10 @@ export function useGradeTune() {
       before,
       reviewId: null,
     };
-    const persist = update.mutateAsync({ id: tune.id, patch: scheduleOf(graded) });
+    const signal = AbortSignal.timeout(GRADE_TIMEOUT_MS);
+    const persist = update.mutateAsync({ id: tune.id, patch: scheduleOf(graded), signal });
+    // Without this, a failed update is an unhandled rejection until we await it.
+    persist.catch(() => {});
     const { data } = await supabase
       .from("reviews")
       .insert({
@@ -235,6 +243,7 @@ export function useGradeTune() {
         reviewed_on: todayStr(),
       })
       .select("id")
+      .abortSignal(signal)
       .single();
     outcome.reviewId = (data as { id: string } | null)?.id ?? null;
     void qc.invalidateQueries({ queryKey: reviewsKey(user?.id) });
