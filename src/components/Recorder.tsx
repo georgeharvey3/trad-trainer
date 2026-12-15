@@ -240,15 +240,20 @@ export function Recorder(props: Props) {
  * playhead moving but no sound until it was dragged. Two causes are likely:
  * the audio session is still in the mode from recording, or the first play
  * starts on a stale audio path. So we put the session in "playback" mode,
- * and we seek to where we already are, as the drag did, before we play.
- * All of this runs in the tap, because iOS only allows play from a tap.
+ * and we seek, as the drag did. Play itself runs in the tap, because iOS
+ * only allows play from a tap.
+ *
+ * The seek goes 1 ms forward, because Safari can skip a seek to the time it
+ * is already at. If the take has not loaded when the tap comes, we seek as
+ * soon as it starts to play.
  */
 function playTake(a: HTMLAudioElement) {
   setAudioSessionType("playback");
-  if (a.readyState >= HTMLMediaElement.HAVE_METADATA) {
-    const here = a.currentTime;
-    a.currentTime = here;
-  }
+  const nudge = () => {
+    a.currentTime = Math.min(a.currentTime + 0.001, Math.max(0, (a.duration || Infinity) - 0.05));
+  };
+  if (a.readyState >= HTMLMediaElement.HAVE_METADATA) nudge();
+  else a.addEventListener("playing", nudge, { once: true });
   void a.play();
 }
 
