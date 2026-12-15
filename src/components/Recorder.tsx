@@ -6,6 +6,7 @@ import { fmtDuration } from "../lib/format";
 import { Sheet } from "./ui";
 import { PauseIcon, PlayIcon, StopIcon } from "./Icons";
 import { copy } from "../copy";
+import { setAudioSessionType } from "../lib/audioSession";
 
 interface CommonProps {
   /** Why recording is off right now ("Stop the metronome first"), or null. */
@@ -234,6 +235,28 @@ export function Recorder(props: Props) {
   );
 }
 
+/**
+ * Start a take from the play button. On iPhone, a take could play with the
+ * playhead moving but no sound until it was dragged. Two causes are likely:
+ * the audio session is still in the mode from recording, or the first play
+ * starts on a stale audio path. So we put the session in "playback" mode,
+ * and we seek, as the drag did. Play itself runs in the tap, because iOS
+ * only allows play from a tap.
+ *
+ * The seek goes 1 ms forward, because Safari can skip a seek to the time it
+ * is already at. If the take has not loaded when the tap comes, we seek as
+ * soon as it starts to play.
+ */
+function playTake(a: HTMLAudioElement) {
+  setAudioSessionType("playback");
+  const nudge = () => {
+    a.currentTime = Math.min(a.currentTime + 0.001, Math.max(0, (a.duration || Infinity) - 0.05));
+  };
+  if (a.readyState >= HTMLMediaElement.HAVE_METADATA) nudge();
+  else a.addEventListener("playing", nudge, { once: true });
+  void a.play();
+}
+
 /** A take with our own play button and scrubber instead of the browser's audio bar. */
 function TakePlayer({ url, durationMs, label }: { url: string; durationMs: number | null; label: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -254,7 +277,7 @@ function TakePlayer({ url, durationMs, label }: { url: string; durationMs: numbe
           onClick={() => {
             const a = audioRef.current;
             if (!a) return;
-            if (a.paused) void a.play();
+            if (a.paused) playTake(a);
             else a.pause();
           }}
         >
@@ -281,7 +304,7 @@ function TakePlayer({ url, durationMs, label }: { url: string; durationMs: numbe
       <audio
         ref={audioRef}
         src={url}
-        preload="metadata"
+        preload="auto"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => {
