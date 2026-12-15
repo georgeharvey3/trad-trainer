@@ -1,5 +1,5 @@
 /** Small shared controls: sheet, stepper, switch, progress ring, bar strip. */
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { MinusIcon, PlusIcon } from "./Icons";
 import { copy } from "../copy";
 
@@ -21,13 +21,20 @@ export function Sheet({
   role?: "dialog" | "alertdialog";
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Callers often pass a new onClose every render. Keep the latest in a ref so
+  // the effect below runs once: focus moves in when the sheet opens and back
+  // when it closes, not on every render (on iOS a focus change can eat a tap).
+  const close = useRef(onClose);
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onClose();
+        close.current();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -35,10 +42,10 @@ export function Sheet({
       window.removeEventListener("keydown", onKey);
       before?.focus?.();
     };
-  }, [onClose]);
+  }, []);
   return (
     <>
-      <div className="shade" onClick={onClose} />
+      <div className="shade" onClick={() => close.current()} />
       <div
         ref={ref}
         className={`sheet${full ? " full" : ""}`}

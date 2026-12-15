@@ -9,7 +9,7 @@
  * big button on screen.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useGradeTune, useTunes, useUndoGrade, useUpdateTune, useLibraryTune, type GradeOutcome } from "../hooks/useTunes";
+import { GRADE_TIMEOUT_MS, useGradeTune, useTunes, useUndoGrade, useUpdateTune, useLibraryTune, type GradeOutcome } from "../hooks/useTunes";
 import { useSettings } from "../hooks/useSettings";
 import { useSession } from "../hooks/useSession";
 import { useMetronome } from "../hooks/useMetronome";
@@ -26,7 +26,8 @@ import { useNav } from "../nav";
 import { copy } from "../copy";
 import { Sheet } from "../components/ui";
 import { writeErrorText } from "../lib/dbErrors";
-import { dbg } from "../debugOverlay"; // [DEBUG-tap]
+import { TapButton } from "../components/TapButton";
+import { note, reportProblem } from "../lib/tapLog";
 import { useWakeLock } from "../hooks/useWakeLock";
 import { AbcPlayer } from "../components/AbcPlayer";
 import { AbcScore } from "../components/AbcScore";
@@ -111,7 +112,6 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
   }
 
   function done() {
-    dbg(`done() metro=${metronome.running}`); // [DEBUG-tap]
     setGradeError(null);
     metro.stop();
     abcPlayback.stop();
@@ -120,12 +120,27 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
   }
 
   async function grade(g: Grade) {
-    dbg(`grade(${g}) tune=${!!tune} busy=${busy} phase=${phase}`); // [DEBUG-tap]
-    if (!tune || busy) return;
+    if (!tune) return;
+    if (busy) {
+      note(`grade ${g} skipped busy=true`);
+      return;
+    }
     setBusy(true);
     setGradeError(null);
+    const started = Date.now();
+    note(`grade ${g} start`);
     try {
-      const outcome = await gradeTune(tune, g, settings);
+      // A last guard: the buttons must come back even if a request ignores
+      // its timeout.
+      const outcome = await Promise.race([
+        gradeTune(tune, g, settings),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("TimeoutError: grade did not finish")), GRADE_TIMEOUT_MS + 2000),
+        ),
+      ]);
+      const took = Date.now() - started;
+      note(`grade ${g} saved in ${took}ms`);
+      if (took > 3000) reportProblem("grade-slow", `grade ${g} took ${took}ms`);
       const s = recordResult(session, outcome);
       setSession(s);
       sitting.current.push(tune.id);
@@ -134,9 +149,8 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
       const n = next(s, tune.id);
       setCurrentId(n?.id ?? null);
       setPhase(n ? "next" : "summary");
-      dbg(`grade ok next=${n?.id ?? "none"}`); // [DEBUG-tap]
     } catch (err) {
-      dbg(`grade err ${JSON.stringify(err)}`); // [DEBUG-tap]
+      reportProblem("grade-failed", `grade ${g} after ${Date.now() - started}ms: ${(err as { message?: string } | null)?.message ?? JSON.stringify(err)}`);
       const timedOut = /TimeoutError|AbortError/.test((err as { message?: string } | null)?.message ?? "");
       setGradeError(timedOut ? copy.practice.gradeTimedOut : writeErrorText(err, copy.practice.gradeFailed));
     } finally {
@@ -286,7 +300,7 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
             </div>
           </div>
           <div className="stack gap-xs push pt-lg">
-            <button className="done-btn" onClick={begin}>
+            <TapButton tapName="begin" className="done-btn" onTap={begin}>
               {settings.countIn ? (
                 <>
                   {copy.practice.countMeIn} <span className="hint-keys">{Array.from({ length: Math.min(4, countTotal) }, (_, i) => i + 1).join(" ")}</span>
@@ -294,7 +308,7 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
               ) : (
                 copy.practice.start
               )}
-            </button>
+            </TapButton>
             {!single && (
               <button className="btn btn-quiet btn-block" onClick={skip}>
                 {copy.practice.skipToday}
@@ -429,9 +443,9 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
           </p>
         )}
         <div className="push pt-lg">
-          <button className="done-btn" onClick={done} disabled={recording}>
+          <TapButton tapName="done" className="done-btn" onTap={done} disabled={recording}>
             {copy.practice.done}
-          </button>
+          </TapButton>
         </div>
       </div>
 
@@ -447,9 +461,9 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
             </div>
             {beatbar}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{nudges}</div>
-            <button className="done-btn push" onClick={done} disabled={recording}>
+            <TapButton tapName="done:landscape" className="done-btn push" onTap={done} disabled={recording}>
               {copy.practice.done}
-            </button>
+            </TapButton>
           </div>
           <div className="stand-score">
             <LandscapeScore id={tune.libraryTuneId} tune={tune} />
@@ -501,7 +515,7 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
           )}
           <div className="stack gap-xs mt-md" aria-busy={busy}>
             {copy.grades.map(({ g, label, line }, i) => (
-              <button key={g} className={`gopt g-${g}`} disabled={busy} onClick={() => void grade(g)}>
+              <TapButton key={g} tapName={`grade:${g}`} className={`gopt g-${g}`} disabled={busy} onTap={() => void grade(g)}>
                 <span className="gkey" aria-hidden="true">
                   {i + 1}
                 </span>
@@ -509,13 +523,13 @@ function PracticeRun({ tunes, settings, opts, onClose }: { tunes: Tune[]; settin
                   <b>{label}</b>
                   <span className="gopt-line">{line}</span>
                 </span>
-              </button>
+              </TapButton>
             ))}
           </div>
           <div className="hrow between mt-xs">
-            <button className="btn btn-quiet" onClick={begin}>
+            <TapButton tapName="play-again" className="btn btn-quiet" onTap={begin}>
               {copy.practice.playAgain}
-            </button>
+            </TapButton>
             {!single && (
               <button className="btn btn-quiet" onClick={skip}>
                 {copy.practice.skipToday}
